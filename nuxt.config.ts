@@ -1,0 +1,120 @@
+import tailwindcss from '@tailwindcss/vite'
+import { buildRoutes } from './app/data/routes'
+import { writeCatalog } from './app/data/build-catalog'
+
+// Lightweight client catalog (menus/cards) generated from the full content files.
+writeCatalog()
+
+const SITE_URL = process.env.NUXT_PUBLIC_SITE_URL || 'https://hiveecommerce.com'
+
+export default defineNuxtConfig({
+  compatibilityDate: '2026-11-01',
+  devtools: { enabled: false },
+  // Set HIVE_DEBUG_HYDRATION=1 to get detailed hydration-mismatch logs in a production build.
+  debug: process.env.HIVE_DEBUG_HYDRATION ? { hydration: true } : false,
+
+  modules: [
+    '@nuxt/content',
+    '@nuxt/fonts',
+    '@nuxt/image',
+    '@nuxtjs/sitemap',
+    '@nuxtjs/robots',
+    'nuxt-schema-org',
+  ],
+
+  css: ['~/assets/css/main.css'],
+
+  vite: {
+    plugins: [tailwindcss()],
+    build: { cssMinify: 'lightningcss' },
+  },
+
+  app: {
+    head: {
+      htmlAttrs: { lang: 'en' },
+      charset: 'utf-8',
+      viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
+      meta: [
+        { name: 'theme-color', content: '#111713' },
+        { name: 'format-detection', content: 'telephone=no' },
+      ],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      ],
+    },
+    pageTransition: { name: 'page', mode: 'out-in' },
+  },
+
+  site: {
+    url: SITE_URL,
+    name: 'Hive Ecommerce',
+    description: 'Hive Ecommerce is an eCommerce growth agency for Amazon, Walmart and global marketplaces: strategy, advertising, creative and operations as one connected system.',
+    defaultLocale: 'en',
+    trailingSlash: true,
+  },
+
+  runtimeConfig: {
+    public: {
+      siteUrl: SITE_URL,
+      /** Absolute or relative URL of the PHP form endpoint (see public/api/submit.php) */
+      formEndpoint: process.env.NUXT_PUBLIC_FORM_ENDPOINT || '/api/submit.php',
+      /** Optional Cloudflare Turnstile site key — leave empty to disable */
+      turnstileSiteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY || '',
+      /** Optional analytics */
+      gaId: process.env.NUXT_PUBLIC_GA_ID || '',
+      plausibleDomain: process.env.NUXT_PUBLIC_PLAUSIBLE_DOMAIN || '',
+    },
+  },
+
+  content: {
+    experimental: { sqliteConnector: 'native' },
+    build: { markdown: { toc: { depth: 3 } } },
+  },
+
+  fonts: {
+    families: [
+      { name: 'Geist', provider: 'google', weights: [400, 500, 600] },
+      { name: 'Geist Mono', provider: 'google', weights: [400, 500] },
+      { name: 'Instrument Serif', provider: 'google', styles: ['italic'], weights: [400] },
+    ],
+    defaults: { fallbacks: { 'sans-serif': ['Arial'] } },
+  },
+
+  image: { format: ['avif', 'webp'] },
+
+  robots: {
+    disallow: ['/growth-audit/thank-you/', '/api/'],
+  },
+
+  sitemap: {
+    exclude: ['/growth-audit/thank-you/**', '/case-studies/**'],
+  },
+
+  schemaOrg: {
+    identity: {
+      type: 'Organization',
+      name: 'Hive Ecommerce',
+      url: SITE_URL,
+      logo: `${SITE_URL}/logo.png`,
+    },
+  },
+
+  nitro: {
+    prerender: {
+      crawlLinks: true,
+      routes: buildRoutes(),
+      failOnError: true,
+    },
+  },
+
+  routeRules: {
+    '/growth-audit/thank-you/': { robots: false },
+  },
+
+  experimental: {
+    viewTransition: false,
+  },
+
+  typescript: { strict: true },
+})

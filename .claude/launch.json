@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hive-dev",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["node_modules/nuxt/bin/nuxt.mjs", "dev", "--port", "3000"],
+      "port": 3000
+    },
+    {
+      "name": "hive-static",
+      "runtimeExecutable": "C:\\xampp\\php\\php.exe",
+      "runtimeArgs": ["-S", "127.0.0.1:8790", "-t", ".output/public", "tools/php-router.php"],
+      "port": 8790
+    },
+    {
+      "name": "strategy-preview",
+      "runtimeExecutable": "C:\\xampp\\php\\php.exe",
+      "runtimeArgs": ["-S", "127.0.0.1:8765", "-t", "strategy"],
+      "port": 8765
+    }
+  ]
+}

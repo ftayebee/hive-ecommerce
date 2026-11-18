@@ -1,0 +1,5 @@
+# Only the endpoint is reachable; config files are never served.
+<FilesMatch "^(config|config\.sample)\.php$">
+  Require all denied
+</FilesMatch>
+Options -Indexes

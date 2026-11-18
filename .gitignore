@@ -1,0 +1,28 @@
+# Nuxt
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+node_modules
+app/data/generated/
+
+# Logs / env
+logs
+*.log
+.env
+.env.*
+!.env.example
+
+# Local QA helpers
+tools/mock-webhook/received.jsonl
+hive-config.php
+hive-form-data/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea
+.vscode/*
+!.vscode/extensions.json
