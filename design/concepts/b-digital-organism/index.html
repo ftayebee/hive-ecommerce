@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concept B: Digital Organism</title>
+<link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,800&f[]=boska@400i,500i&f[]=satoshi@400,500&display=swap" rel="stylesheet">
+<style>
+:root{--bone:#ECEBE3;--paper:#F6F5EF;--ink:#0F1210;--moss:#2A3A2F;--chloro:#61CE70;--deep:#1E6B33;--mute:#6B706A}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bone)}
+body{color:var(--ink);font-family:'Satoshi',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+canvas#gl{position:fixed;inset:0;width:100vw;height:100vh;z-index:1;display:block;pointer-events:none}
+.grain{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.serif{font-family:'Boska',serif;font-style:italic;font-weight:400}
+.disp{font-family:'Cabinet Grotesk',sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:-.035em}
+.small{font-size:12px;letter-spacing:.04em}
+/* Index navigation */
+.index{position:fixed;left:28px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:14px}
+.index a{display:flex;align-items:center;gap:12px;color:var(--mute);text-decoration:none;font-size:12px}
+.index a span{width:18px;height:1px;background:currentColor;transition:width .5s cubic-bezier(.16,1,.3,1)}
+.index a.on{color:var(--ink)}.index a.on span{width:46px;background:var(--deep)}
+.top{position:fixed;top:24px;left:28px;right:28px;z-index:5;display:flex;justify-content:space-between;align-items:center}
+.logo{font-family:'Cabinet Grotesk';font-weight:800;font-size:22px;letter-spacing:-.04em;display:flex;gap:8px;align-items:center}
+.logo i{width:12px;height:14px;background:var(--chloro);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.top .r{display:flex;gap:10px}
+.pill{border:1px solid var(--ink);border-radius:999px;padding:10px 18px;font-size:13px;text-decoration:none;color:var(--ink);background:transparent}
+.pill.fill{background:var(--ink);color:var(--bone)}
+main{position:relative;z-index:2}
+section{min-height:100vh;position:relative;padding:0 clamp(20px,6vw,110px)}
+/* hero: type wraps around the organism */
+.hero{display:grid;grid-template-rows:1fr auto;padding-top:110px;padding-bottom:40px}
+.hero .t{position:relative;z-index:4;mix-blend-mode:difference;color:#fff}
+.hero .l1{font-size:clamp(4rem,15.5vw,17rem);line-height:.8}
+.hero .l2{font-size:clamp(3rem,10vw,11rem);line-height:.9;margin-left:28vw;text-transform:none;letter-spacing:-.02em}
+.hero .l3{font-size:clamp(4rem,15.5vw,17rem);line-height:.8;text-align:right}
+.hero .meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;align-items:end;position:relative;z-index:4}
+.hero .meta p{max-width:30ch;line-height:1.5}
+.reveal{display:block;overflow:hidden}.reveal>span{display:inline-block;transform:translateY(100%) rotate(4deg);transform-origin:left bottom;animation:rise 1.6s cubic-bezier(.16,1,.3,1) forwards}
+.l2>span{animation-delay:.15s}.l3>span{animation-delay:.3s}
+@keyframes rise{to{transform:none}}
+/* editorial intro */
+.ed{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;align-content:center}
+.ed .num{grid-column:1/3;font-size:12px;padding-top:12px}
+.ed .big{grid-column:3/10;font-size:clamp(2rem,4.2vw,4.4rem);line-height:1.02;letter-spacing:-.025em;font-weight:500}
+.ed .big .serif{color:var(--deep)}
+.ed .side{grid-column:9/13;grid-row:2;margin-top:40px;line-height:1.6;color:var(--moss);max-width:34ch}
+/* habitat: marketplaces as organs */
+.hab{display:flex;flex-direction:column;justify-content:center}
+.hab h2{font-size:clamp(3rem,8vw,9rem);line-height:.85}
+.hab h2 .serif{text-transform:none;font-size:.85em;color:var(--deep)}
+.organs{display:flex;flex-wrap:wrap;gap:10px;margin-top:48px;max-width:640px;position:relative;z-index:4}
+.organs button{font:inherit;font-size:15px;border:1px solid var(--ink);background:var(--paper);border-radius:999px;padding:12px 20px;cursor:pointer;transition:.3s}
+.organs button.on,.organs button:hover{background:var(--ink);color:var(--bone)}
+.organ-note{margin-top:22px;max-width:44ch;color:var(--moss);min-height:3em;position:relative;z-index:4}
+/* process: kinetic strip */
+.proc{display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.strip{display:flex;gap:4vw;white-space:nowrap;font-size:clamp(3.5rem,11vw,12rem);line-height:1;will-change:transform}
+.strip span:nth-child(even){font-family:'Boska',serif;font-style:italic;font-weight:400;color:var(--deep);text-transform:none}
+.proc p{max-width:52ch;margin-top:40px;line-height:1.6;color:var(--moss)}
+.cta{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;background:var(--ink);color:var(--bone)}
+.cta h2{font-size:clamp(3.2rem,9vw,10rem);line-height:.86}
+.cta h2 .serif{text-transform:none;color:var(--chloro)}
+.cta a{margin-top:44px;border-color:var(--bone);color:var(--ink);background:var(--chloro);border:0;padding:20px 30px;font-size:16px}
+.tag{position:fixed;bottom:22px;right:28px;z-index:5;font-size:11px;color:var(--mute)}
+@media (max-width:760px){
+  .index{display:none}.top .r .pill:not(.fill){display:none}
+  .hero{padding-top:90px}.hero .l2{margin-left:0}.hero .meta{grid-template-columns:1fr}
+  .ed .num,.ed .big,.ed .side{grid-column:1/-1}.ed .side{grid-row:auto;margin-top:0}
+  .tag{display:none}
+}
+@media (prefers-reduced-motion:reduce){.reveal>span{animation:none;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<header class="top">
+  <div class="logo"><i></i>hive</div>
+  <div class="r"><a class="pill" href="#">Menu</a><a class="pill fill" href="#s4">Free growth audit</a></div>
+</header>
+<nav class="index" aria-label="Sections">
+  <a href="#s0" class="on"><span></span>01 Organism</a><a href="#s1"><span></span>02 Practice</a><a href="#s2"><span></span>03 Habitat</a><a href="#s3"><span></span>04 Process</a><a href="#s4"><span></span>05 Grow</a>
+</nav>
+<div class="tag">Concept B · Digital Organism · prototype</div>
+<main>
+  <section id="s0" class="hero">
+    <div class="t">
+      <div class="disp l1 reveal"><span>Sell</span></div>
+      <div class="serif l2 reveal"><span>everywhere,</span></div>
+      <div class="disp l3 reveal"><span>grow as one</span></div>
+    </div>
+    <div class="meta">
+      <p class="small">HIVE ECOMMERCE<br>Marketplace growth studio</p>
+      <p>We grow brands on Amazon, Walmart and beyond, as a single living system of strategy, creative, advertising and operations.</p>
+      <p class="small" style="text-align:right">Move to disturb the organism ↻<br>Scroll to evolve ↓</p>
+    </div>
+  </section>
+  <section id="s1" class="ed">
+    <p class="num">02 / PRACTICE</p>
+    <p class="big">Growth isn’t a list of tasks. It’s an <span class="serif">organism</span>: ads feed rank, rank feeds content, content feeds conversion. We tend the whole thing.</p>
+    <p class="side">Strategists, advertising specialists, designers and operators share one plan and one dashboard. Every cell knows what the others are doing.</p>
+  </section>
+  <section id="s2" class="hab">
+    <p class="small" style="margin-bottom:24px">03 / HABITAT</p>
+    <h2 class="disp">Six habitats <span class="serif">one</span><br>nervous system</h2>
+    <div class="organs" id="organs"></div>
+    <p class="organ-note" id="organ-note"></p>
+  </section>
+  <section id="s3" class="proc">
+    <p class="small" style="margin-bottom:30px">04 / LIFECYCLE</p>
+    <div class="strip disp" id="strip"><span>Discover</span><span>strategize</span><span>Execute</span><span>optimize</span><span>Scale</span></div>
+    <p>Five phases, repeating every quarter. The organism learns from every cycle: what sells, what converts, what to cut.</p>
+  </section>
+  <section id="s4" class="cta">
+    <p class="small" style="margin-bottom:28px;color:var(--chloro)">05 / GROW</p>
+    <h2 class="disp">Let’s build<br>something <span class="serif">that grows.</span></h2>
+    <a class="pill" href="#">Request a free growth audit →</a>
+  </section>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three'
+const mobile = innerWidth < 760
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true, alpha: true })
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.4 : 1.8))
+renderer.setSize(innerWidth, innerHeight)
+const scene = new THREE.Scene()
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100)
+camera.position.set(0, 0, 9)
+
+const NOISE = /* glsl */`
+vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;}vec4 mod289(vec4 x){return x-floor(x*(1./289.))*289.;}
+vec4 permute(vec4 x){return mod289(((x*34.)+1.)*x);}vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-.85373472095314*r;}
+float snoise(vec3 v){const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;i=mod289(i);vec4 p=permute(permute(permute(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));float n_=.142857142857;vec3 ns=n_*D.wyz-D.xzx;vec4 j=p-49.*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.*x_);vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.-abs(x)-abs(y);vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);vec4 s0=floor(b0)*2.+1.;vec4 s1=floor(b1)*2.+1.;vec4 sh=-step(h,vec4(0.));vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}
+vec2 cells(vec3 p){vec3 i=floor(p);vec3 f=fract(p);float d1=8.,d2=8.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 b=vec3(x,y,z);vec3 r=b+fract(sin(vec3(dot(i+b,vec3(127.1,311.7,74.7)),dot(i+b,vec3(269.5,183.3,246.1)),dot(i+b,vec3(113.5,271.9,124.6))))*43758.5453)-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;}else if(d<d2){d2=d;}}return vec2(sqrt(d1),sqrt(d2));}
+`
+const uni = {
+  uTime: { value: 0 }, uAmp: { value: 0.35 }, uFreq: { value: 0.9 }, uTwist: { value: 0 },
+  uPointer: { value: new THREE.Vector3(9, 9, 9) }, uPush: { value: 0 }, uCell: { value: 2.4 }, uGlow: { value: 0.6 },
+}
+const organism = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(1.8, mobile ? 64 : 128),
+  new THREE.ShaderMaterial({
+    uniforms: uni,
+    vertexShader: NOISE + /* glsl */`
+      uniform float uTime,uAmp,uFreq,uTwist,uPush; uniform vec3 uPointer;
+      varying vec3 vP; varying vec3 vN; varying float vD;
+      vec3 disp(vec3 p){
+        float a = uTwist * p.y; p.xz = mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;
+        float n = snoise(p*uFreq + vec3(0.,uTime*.18,uTime*.08));
+        float n2 = snoise(p*uFreq*2.3 - uTime*.12)*.35;
+        vec3 dir = normalize(p);
+        float near = exp(-pow(distance(p, uPointer),2.)*1.6) * uPush;
+        return p + dir*(n+n2)*uAmp + dir*near*.55;
+      }
+      void main(){
+        vec3 p = disp(position);
+        vec3 t = normalize(cross(normal, vec3(0.,1.,.0001))); vec3 b = cross(normal,t);
+        vec3 pt = disp(position + t*.01), pb = disp(position + b*.01);
+        vN = normalize(normalMatrix * cross(pt - p, pb - p));
+        vP = p; vD = length(p) - 1.8;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
+      }`,
+    fragmentShader: NOISE + /* glsl */`
+      uniform float uTime,uCell,uGlow; varying vec3 vP; varying vec3 vN; varying float vD;
+      void main(){
+        vec3 N = normalize(vN); vec3 V = vec3(0.,0.,1.);
+        vec2 c = cells(vP*uCell + vec3(0.,uTime*.05,0.));
+        float edge = 1. - smoothstep(.0,.09, c.y - c.x);
+        float fres = pow(1. - max(dot(N,V),0.), 2.2);
+        float light = max(dot(N, normalize(vec3(-.5,.7,.6))),0.);
+        vec3 ink = vec3(.06,.075,.065), moss = vec3(.13,.2,.15), chloro = vec3(.38,.81,.44);
+        vec3 col = mix(ink, moss, light*.8);
+        col += chloro * edge * (.35 + uGlow*.65) * (.4 + .6*smoothstep(-.2,.4,vD));
+        col += chloro * fres * .55;
+        col += vec3(.92,.93,.88) * pow(max(dot(reflect(-normalize(vec3(-.5,.7,.6)),N),V),0.),24.)*.35;
+        gl_FragColor = vec4(col,1.);
+      }`,
+  }),
+)
+scene.add(organism)
+
+// pollen
+const PN = mobile ? 900 : 2600, seeds = new Float32Array(PN * 4)
+for (let i = 0; i < PN; i++) { seeds.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4) }
+const pg = new THREE.BufferGeometry()
+pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PN * 3), 3))
+pg.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4))
+const pollenU = { uTime: { value: 0 }, uSpread: { value: 1 }, uCluster: { value: 0 }, uSize: { value: mobile ? 26 : 34 } }
+const pollen = new THREE.Points(pg, new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: pollenU,
+  vertexShader: NOISE + /* glsl */`
+    attribute vec4 aSeed; uniform float uTime,uSpread,uCluster,uSize; varying float vA; varying float vG;
+    void main(){
+      float th = aSeed.x*6.2831 + uTime*.05*(aSeed.w-.5); float ph = acos(2.*aSeed.y-1.);
+      float r = 2.3 + aSeed.z*2.6*uSpread;
+      vec3 p = vec3(sin(ph)*cos(th), cos(ph), sin(ph)*sin(th))*r;
+      p += vec3(snoise(p*.4+uTime*.1), snoise(p*.4+7.+uTime*.1), snoise(p*.4+13.+uTime*.1))*.45;
+      float k = floor(aSeed.w*6.); float a = k/6.*6.2831 + .4;
+      vec3 hub = vec3(cos(a)*4.4, sin(k*1.7)*1.4, sin(a)*2.2) ;
+      vec3 q = hub + (vec3(aSeed.xyz)-.5)*.9 + vec3(snoise(vec3(aSeed.xy*9.,uTime*.2)))*.12;
+      p = mix(p, q, uCluster);
+      vec4 mv = modelViewMatrix*vec4(p,1.);
+      gl_PointSize = uSize * (.3+aSeed.z*.7) / -mv.z;
+      vA = .35 + aSeed.w*.65; vG = step(.82, aSeed.y);
+      gl_Position = projectionMatrix*mv;
+    }`,
+  fragmentShader: `varying float vA; varying float vG; void main(){ vec2 c=gl_PointCoord-.5; float d=length(c); if(d>.5) discard; vec3 col=mix(vec3(.06,.075,.065), vec3(.12,.42,.2), vG); gl_FragColor=vec4(col, (1.-smoothstep(.3,.5,d))*vA); }`,
+}))
+scene.add(pollen)
+
+// scroll states: organism pos/scale/noise, pollen cluster
+const S = [
+  { x: mobile ? 0 : 0.6, y: mobile ? 0.6 : 0, s: mobile ? 0.82 : 1.15, amp: 0.32, freq: 0.85, twist: 0, cell: 2.3, glow: 0.5, spread: 1, cl: 0 },
+  { x: mobile ? 1.5 : 3.5, y: mobile ? 3.3 : -0.2, s: mobile ? 0.34 : 0.82, amp: 0.55, freq: 1.25, twist: 0.9, cell: 3.4, glow: 0.8, spread: 1.3, cl: 0 },
+  { x: mobile ? 0 : 2.6, y: mobile ? -1.4 : 0.2, s: mobile ? 0.45 : 0.62, amp: 0.25, freq: 0.7, twist: 0, cell: 2, glow: 1, spread: 0.6, cl: 1 },
+  { x: mobile ? -1.3 : 3.2, y: mobile ? 3.4 : 2.1, s: mobile ? 0.34 : 0.55, amp: 0.85, freq: 0.55, twist: 2.2, cell: 1.6, glow: 0.7, spread: 1.8, cl: 0 },
+  { x: 0, y: 0, s: 1.35, amp: 0.4, freq: 1, twist: 0.3, cell: 2.6, glow: 1.2, spread: 2.4, cl: 0 },
+]
+let target = 0, cur = 0
+const links = [...document.querySelectorAll('.index a')]
+const strip = document.getElementById('strip')
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight
+  target = (scrollY / Math.max(1, max)) * (S.length - 1)
+  const idx = Math.round(target)
+  links.forEach((a, i) => a.classList.toggle('on', i === idx))
+  const s3 = document.getElementById('s3').getBoundingClientRect()
+  const p = 1 - (s3.top + s3.height) / (innerHeight + s3.height)
+  strip.style.transform = `translateX(${(0.15 - p) * 60}%)`
+}
+addEventListener('scroll', onScroll, { passive: true }); onScroll()
+
+// habitat buttons: drive pollen hub highlight + copy
+const notes = {
+  Amazon: 'Advertising, listings, account health and FBA operations, tuned together around profit.',
+  Walmart: 'Onboarding, Walmart Connect and listing quality for brands ready to expand.',
+  Shopify: 'Your own storefront, built and optimized as the brand’s home base.',
+  'TikTok Shop': 'Shop setup, creator programs and shoppable content for discovery-led demand.',
+  eBay: 'Store operations and promoted listings to clear new demand pools.',
+  Etsy: 'Shop SEO and ads for handmade, design-led and gift catalogs.',
+}
+const organs = document.getElementById('organs'), note = document.getElementById('organ-note')
+Object.keys(notes).forEach((k, i) => {
+  const b = document.createElement('button'); b.textContent = k
+  b.onmouseenter = b.onclick = () => { organs.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); note.textContent = notes[k] }
+  organs.appendChild(b); if (!i) b.onclick()
+})
+
+// pointer → push the membrane
+const ndc = new THREE.Vector2(), ray = new THREE.Raycaster(); let push = 0, hitOn = false
+addEventListener('pointermove', e => { ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1) })
+const clock = new THREE.Clock(), inv = new THREE.Matrix4(), sphere = new THREE.Sphere(new THREE.Vector3(), 2), hit = new THREE.Vector3()
+const lerp = (a, b, t) => a + (b - a) * t
+function frame() {
+  const t = clock.getElapsedTime()
+  cur += (target - cur) * (reduced ? 1 : 0.055)
+  const i = Math.min(S.length - 2, Math.floor(cur)), f = cur - i, e = f * f * (3 - 2 * f), A = S[i], B = S[i + 1]
+  organism.position.set(lerp(A.x, B.x, e), lerp(A.y, B.y, e), 0)
+  organism.scale.setScalar(lerp(A.s, B.s, e))
+  organism.rotation.y = t * 0.08 + cur * 0.6; organism.rotation.z = Math.sin(t * .15) * .1
+  uni.uAmp.value = lerp(A.amp, B.amp, e); uni.uFreq.value = lerp(A.freq, B.freq, e); uni.uTwist.value = lerp(A.twist, B.twist, e)
+  uni.uCell.value = lerp(A.cell, B.cell, e); uni.uGlow.value = lerp(A.glow, B.glow, e); uni.uTime.value = t
+  pollenU.uTime.value = t; pollenU.uSpread.value = lerp(A.spread, B.spread, e); pollenU.uCluster.value = lerp(A.cl, B.cl, e)
+  pollen.position.copy(organism.position).multiplyScalar(0.5)
+  // pointer in organism local space
+  ray.setFromCamera(ndc, camera)
+  sphere.center.copy(organism.position); sphere.radius = 2.1 * organism.scale.x
+  hitOn = !!ray.ray.intersectSphere(sphere, hit)
+  if (hitOn) { inv.copy(organism.matrixWorld).invert(); uni.uPointer.value.copy(hit).applyMatrix4(inv) }
+  push += ((hitOn ? 1 : 0) - push) * 0.06; uni.uPush.value = push
+  camera.position.x = ndc.x * 0.25; camera.position.y = ndc.y * 0.15; camera.lookAt(0, 0, 0)
+  renderer.render(scene, camera)
+  if (!reduced) requestAnimationFrame(frame)
+}
+frame()
+if (reduced) addEventListener('scroll', () => requestAnimationFrame(frame), { passive: true })
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) })
+</script>
+</body>
+</html>

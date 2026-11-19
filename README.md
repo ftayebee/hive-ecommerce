@@ -2,23 +2,28 @@
 
 Marketing website for **Hive Ecommerce** (hiveecommerce.com), an eCommerce growth agency for Amazon, Walmart and global marketplaces.
 
-Built with **Nuxt 4 · Vue 3 · TypeScript · Tailwind CSS v4 · GSAP · Lenis · three.js**, statically generated (SSG) and deployed to **Hostinger**, with a hardened **PHP form endpoint**.
+Design direction: **"Digital Organism"** (approved 2026-11-19). A light editorial site with a living WebGL organism that morphs per service line, plus a hexagon-dot globe for the marketplace ecosystem. See `design/DESIGN-SYSTEM.md` and `design/concepts/CONCEPTS.md`.
 
----
+Built with **Nuxt 4 · Vue 3 · TypeScript · Tailwind CSS v4 · three.js (custom GLSL) · GSAP · Lenis**, statically generated for **Hostinger**, with a hardened **PHP form endpoint**.
 
 ## 1. Project map
 
 ```
-research/                 Phase 1: competitor research (ZonHack), 7 documents + raw notes
-strategy/                 Phases 2–5: direction (approved), brand, design system, services, IA/SEO
+research/                 Competitor research: ZonHack study + competitor-analysis/ (7 agencies, matrix) + creative-references/ (23 refs, screenshots)
+design/                   DESIGN-SYSTEM.md (current) + concepts/ (3 prototypes, evaluation, approval)
+strategy/                 Brand strategy, service architecture, IA/SEO (design-system.md v1 retired)
+qa/                       Screenshots (desktop/tablet/mobile), Lighthouse table
 docs/                     QA report, launch checklist, generated business-input list
 app/
-  assets/css/main.css     Design tokens (@theme) + base, typography utilities, motion CSS
+  assets/css/main.css     Design tokens, self-hosted @font-face, type system, chapters, motion CSS
+  webgl/                  Stage (renderer), organism + forms, pollen, globe, chapter states
   components/
-    site/                 Header + mega-menu, mobile menu, footer, cursor, floating contact, logo
-    ui/                   Button (magnetic), Icon, HexTile, SplitText (heading reveals), Breadcrumbs, FaqList
-    blocks/               PageHero, CtaBand, ServiceCard, WorkCard, WorkArt, CategoryArt, InsightCard, Testimonials, LegalPage
-    home/                 Homepage sections, incl. HeroLattice.client.vue (WebGL)
+    site/                 Top bar (live section readout), full-screen menu, section index, cursor, footer, logo
+    stage/                TheStage (WebGL stage + scroll-driven chapter states), GlobeCards
+    ui/                   Rise (two-voice word-rise headings), Btn, Icon, Faq, Crumbs
+    blocks/               PageHead, CtaGrow, FaqChapter, ServiceRow, LegalPage
+    home/                 Homepage chapters (Hero, Practice, Ecosystem, Services, Process, Work, Proof, Why, Cta)
+    work/                 WorkTile (displacement hover), WorkVisual (generated demo art)
     form/                 AuditForm (2-step), ContactForm, FormField, FormShell
   composables/            usePageSeo (meta/OG/canonical/breadcrumb schema), useLeadForm, useGsap (lazy)
   plugins/                motion.client (reveals + lazy Lenis/GSAP), analytics.client (opt-in)
@@ -31,7 +36,7 @@ public/
   .htaccess               HTTPS/www redirect, trailing slashes, security headers, caching, 404
   favicon.svg, og-default.png, logo.png, apple-touch-icon.png
 deploy/hive-config.sample.php   Form endpoint configuration template
-tools/                    Local preview router, image generator, business-input lister, mock webhook
+tools/                    shoot.mjs (Playwright screenshots), qa-e2e.mjs (19 end-to-end checks), make-poster.mjs, bake-land.mjs, sheet.mjs, php-router, mock webhook
 ```
 
 ## 2. Architecture decisions
@@ -88,6 +93,22 @@ Preview it exactly as Hostinger serves it, with PHP and gzip:
 
 ```bash
 php -S 127.0.0.1:8790 -t .output/public tools/php-router.php
+```
+
+QA (with the static preview running):
+
+```bash
+node tools/qa-e2e.mjs
+```
+
+```bash
+node tools/shoot.mjs qa/screens home=http://127.0.0.1:8790/
+```
+
+Regenerate the hero poster after changing the organism shader (static preview running):
+
+```bash
+node tools/make-poster.mjs
 ```
 
 Other scripts:

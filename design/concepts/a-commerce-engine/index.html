@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concept A: Commerce Engine</title>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@400,500,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--void:#060807;--graphite:#0F1411;--line:#1E2823;--signal:#61CE70;--ion:#A8F5B6;--fog:#8B968F;--bone:#E9EDE6}
+*{box-sizing:border-box;margin:0}
+html{background:var(--void)}
+body{color:var(--bone);font-family:'Clash Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+canvas#gl{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block}
+.mono{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+main{position:relative;z-index:2}
+section{min-height:100vh;position:relative;padding:0 clamp(20px,5vw,72px)}
+/* HUD frame */
+.hud{position:fixed;inset:18px;z-index:3;pointer-events:none;border:1px solid rgba(233,237,230,.06)}
+.hud i{position:absolute;width:14px;height:14px;border-color:var(--signal);border-style:solid;opacity:.8}
+.hud i:nth-child(1){top:-1px;left:-1px;border-width:1px 0 0 1px}.hud i:nth-child(2){top:-1px;right:-1px;border-width:1px 1px 0 0}
+.hud i:nth-child(3){bottom:-1px;left:-1px;border-width:0 0 1px 1px}.hud i:nth-child(4){bottom:-1px;right:-1px;border-width:0 1px 1px 0}
+.brand{position:fixed;top:38px;left:42px;z-index:4;display:flex;align-items:center;gap:12px;font-weight:600;letter-spacing:-.01em}
+.brand svg{width:26px}
+.status{position:fixed;top:40px;right:42px;z-index:4;color:var(--fog);text-align:right;line-height:1.7}
+.status b{color:var(--signal);font-weight:400}
+/* bottom dock navigation */
+.dock{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:4px;padding:6px;border:1px solid var(--line);background:rgba(6,8,7,.72);backdrop-filter:blur(14px);border-radius:999px}
+.dock a{color:var(--fog);text-decoration:none;padding:10px 16px;border-radius:999px;transition:.3s}
+.dock a.on{color:var(--void);background:var(--bone)}
+.dock .cta{background:var(--signal);color:var(--void);margin-left:6px;font-weight:500}
+.dock .prog{width:64px;height:2px;background:var(--line);margin:0 10px;position:relative;overflow:hidden}
+.dock .prog span{position:absolute;inset:0;background:var(--signal);transform-origin:left;transform:scaleX(0)}
+/* sections */
+.hero{display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:150px}
+.hero h1{font-weight:500;font-size:clamp(3.4rem,10.5vw,12rem);line-height:.86;letter-spacing:-.045em;max-width:9ch}
+.hero h1 em{font-style:normal;color:var(--signal)}
+.hero .row{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;margin-top:36px}
+.hero p{max-width:38ch;color:var(--fog);font-size:1.15rem;line-height:1.5}
+.line{display:block;overflow:hidden}.line>span{display:inline-block;transform:translateY(105%);animation:up 1.4s cubic-bezier(.16,1,.3,1) forwards}
+.line:nth-child(2)>span{animation-delay:.12s}.line:nth-child(3)>span{animation-delay:.24s}
+@keyframes up{to{transform:none}}
+.intro{display:grid;grid-template-columns:repeat(12,1fr);align-items:center}
+.intro .txt{grid-column:1/7;font-size:clamp(1.8rem,3.4vw,3.4rem);line-height:1.08;letter-spacing:-.03em;font-weight:500}
+.intro .txt span{color:var(--fog)}
+.callout{position:absolute;border-left:1px solid var(--signal);padding-left:12px;color:var(--fog);max-width:220px;line-height:1.6}
+.callout b{color:var(--bone);font-weight:400;display:block;font-size:13px}
+.eco{display:flex;align-items:flex-start;padding-top:18vh}
+.eco h2,.proc h2,.cta h2{font-weight:500;font-size:clamp(2.6rem,6vw,6.5rem);letter-spacing:-.04em;line-height:.92}
+.labels{position:fixed;inset:0;z-index:2;pointer-events:none}
+.labels div{position:absolute;transform:translate(-50%,-150%);white-space:nowrap;transition:opacity .4s;display:flex;gap:8px;align-items:center}
+.labels div::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--signal);box-shadow:0 0 12px var(--signal)}
+.proc{padding-top:16vh}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;margin-top:60px;background:var(--line);border:1px solid var(--line)}
+.steps div{background:rgba(6,8,7,.82);padding:28px 22px;min-height:220px;display:flex;flex-direction:column;justify-content:space-between}
+.steps h3{font-weight:500;font-size:1.6rem;letter-spacing:-.02em}
+.steps p{color:var(--fog);font-size:.95rem;line-height:1.45}
+.cta{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.cta h2{max-width:14ch}
+.btn{display:inline-flex;align-items:center;gap:14px;margin-top:40px;padding:20px 30px;border-radius:999px;background:var(--signal);color:var(--void);font-weight:500;text-decoration:none;font-size:1.1rem}
+.tag{position:fixed;bottom:40px;left:42px;z-index:4;color:var(--fog)}
+@media (max-width:760px){
+  .hud{inset:10px}.brand{top:24px;left:24px}.status{display:none}
+  .dock{bottom:16px}.dock a:not(.cta){display:none}.dock .prog{width:90px}
+  .hero{padding-bottom:110px}.hero .row{flex-direction:column;align-items:flex-start}
+  .intro .txt{grid-column:1/-1;margin-top:40vh}.callout{display:none}
+  .steps{grid-template-columns:1fr}.steps div{min-height:auto;gap:12px}
+  .tag{display:none}
+}
+@media (prefers-reduced-motion:reduce){.line>span{animation:none;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="brand"><svg viewBox="0 0 30 30" fill="none"><path d="M15 2.5 26 8.8v12.4L15 27.5 4 21.2V8.8z" stroke="#61CE70" stroke-width="1.6"/><circle cx="15" cy="15" r="4.2" fill="#61CE70"/></svg>Hive Ecommerce</div>
+<div class="status mono">Engine status <b>● online</b><br>Marketplaces linked <b>06</b><br><span id="coord">x 0.000 · y 0.000</span></div>
+<div class="tag mono">Concept A · Commerce Engine · prototype</div>
+<div class="labels" id="labels"></div>
+<nav class="dock mono" aria-label="Sections">
+  <a href="#s0" class="on">Engine</a><a href="#s1">What we do</a><a href="#s2">Ecosystem</a><a href="#s3">Process</a>
+  <div class="prog"><span id="prog"></span></div>
+  <a href="#s4" class="cta">Start ↗</a>
+</nav>
+
+<main>
+  <section id="s0" class="hero">
+    <p class="mono" style="color:var(--signal);margin-bottom:28px">// eCommerce growth engine · Amazon · Walmart · Global</p>
+    <h1><span class="line"><span>Sell</span></span><span class="line"><span>everywhere.</span></span><span class="line"><span><em>Grow as one.</em></span></span></h1>
+    <div class="row">
+      <p>Hive runs strategy, advertising, creative and operations as one engine, so every marketplace you sell on moves in sync.</p>
+      <p class="mono">Scroll to start the engine ↓</p>
+    </div>
+  </section>
+  <section id="s1" class="intro">
+    <p class="txt">Most brands run marketplaces as separate jobs. <span>We wire them into one system: shared data, shared creative, one plan, one accountable team.</span></p>
+    <div class="callout mono" style="right:12vw;top:28vh"><b>Strategy core</b>Every cell is a decision, connected to the rest.</div>
+    <div class="callout mono" style="right:22vw;bottom:22vh"><b>Signal</b>Ads, listings and inventory share one feedback loop.</div>
+  </section>
+  <section id="s2" class="eco">
+    <div><p class="mono" style="color:var(--signal);margin-bottom:20px">03 · Global ecosystem</p><h2>Six marketplaces.<br>One engine.</h2></div>
+  </section>
+  <section id="s3" class="proc">
+    <p class="mono" style="color:var(--signal);margin-bottom:20px">04 · How the engine runs</p>
+    <h2>Discover → Scale</h2>
+    <div class="steps">
+      <div><span class="mono">01</span><h3>Discover</h3><p>Audit accounts, catalog, unit economics and competitors.</p></div>
+      <div><span class="mono">02</span><h3>Strategize</h3><p>A 90-day plan with owners, budgets and targets.</p></div>
+      <div><span class="mono">03</span><h3>Execute</h3><p>Specialists ship ads, listings and creative together.</p></div>
+      <div><span class="mono">04</span><h3>Optimize</h3><p>Weekly loops on TACoS, conversion and inventory.</p></div>
+      <div><span class="mono">05</span><h3>Scale</h3><p>New products, channels and countries.</p></div>
+    </div>
+  </section>
+  <section id="s4" class="cta">
+    <p class="mono" style="color:var(--signal)">05 · Ignition</p>
+    <h2 style="margin-top:24px">Let’s build something that grows.</h2>
+    <a class="btn" href="#">Get a free growth audit →</a>
+  </section>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+
+const mobile = innerWidth < 760
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+const canvas = document.getElementById('gl')
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' })
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.3 : 1.75))
+renderer.setSize(innerWidth, innerHeight)
+renderer.setClearColor(0x060807)
+const scene = new THREE.Scene()
+scene.background = new THREE.Color(0x060807)
+scene.fog = new THREE.FogExp2(0x060807, 0.04)
+const camera = new THREE.PerspectiveCamera(mobile ? 50 : 38, innerWidth / innerHeight, 0.1, 200)
+
+// ── Hive core: hexagonal cells on a fibonacci sphere ───────────────────
+const R = 2.2, N = mobile ? 220 : 520
+const cellR = Math.sqrt((4 * Math.PI * R * R) / N) * 0.62
+const prism = new THREE.CylinderGeometry(cellR, cellR * 0.9, 1, 6, 1)
+prism.translate(0, 0.5, 0)
+const coreMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uPointer: { value: new THREE.Vector3(0, 0, 1) }, uPointerK: { value: 0 }, uEnergy: { value: 0.2 }, uSignal: { value: new THREE.Color(0x61ce70) } },
+  vertexShader: /* glsl */`
+    attribute float aRand;
+    uniform float uTime, uPointerK, uEnergy; uniform vec3 uPointer;
+    varying vec3 vN; varying vec3 vW; varying float vHeat; varying float vTop;
+    void main(){
+      vec3 dir = normalize((modelMatrix * instanceMatrix * vec4(0.,0.,0.,1.)).xyz - (modelMatrix*vec4(0.,0.,0.,1.)).xyz);
+      float wave = sin(aRand*40. + uTime*1.1)*.5+.5;
+      float band = fract(dot(dir, normalize(vec3(.3,1.,.2)))*1.2 - uTime*.18);
+      float pulse = smoothstep(.93,1.,band);
+      float near = smoothstep(.82,1.,dot(dir, normalize(uPointer))) * uPointerK;
+      float h = .05 + wave*.07*(.6+uEnergy) + pulse*.2 + near*.42;
+      vec3 p = position; p.y *= h;
+      vec4 w = modelMatrix * instanceMatrix * vec4(p,1.);
+      vW = w.xyz; vTop = position.y;
+      vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+      vHeat = clamp(pulse + near + wave*.15*uEnergy, 0., 1.);
+      gl_Position = projectionMatrix * viewMatrix * w;
+    }`,
+  fragmentShader: /* glsl */`
+    uniform vec3 uSignal; uniform float uEnergy;
+    varying vec3 vN; varying vec3 vW; varying float vHeat; varying float vTop;
+    void main(){
+      vec3 V = normalize(cameraPosition - vW);
+      float fres = pow(1. - max(dot(normalize(vN), V), 0.), 2.5);
+      vec3 base = mix(vec3(.035,.05,.042), vec3(.09,.12,.1), vTop);
+      float lit = max(dot(normalize(vN), normalize(vec3(-.4,.8,.5))), 0.);
+      vec3 col = base + lit*.06 + fres*uSignal*.35;
+      col += uSignal * vHeat * (.75 + .35*uEnergy) * smoothstep(.6,1.,vTop);
+      gl_FragColor = vec4(col, 1.);
+    }`,
+})
+const core = new THREE.InstancedMesh(prism, coreMat, N)
+const rand = new Float32Array(N), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0)
+for (let i = 0; i < N; i++) {
+  const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = Math.PI * (3 - Math.sqrt(5)) * i
+  const n = new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r)
+  q.setFromUnitVectors(up, n)
+  m.compose(n.clone().multiplyScalar(R), q, new THREE.Vector3(1, 1, 1))
+  core.setMatrixAt(i, m); rand[i] = Math.random()
+}
+prism.setAttribute('aRand', new THREE.InstancedBufferAttribute(rand, 1))
+const coreGroup = new THREE.Group(); coreGroup.add(core); scene.add(coreGroup)
+const glow = new THREE.Mesh(new THREE.SphereGeometry(R * 0.96, 48, 48), new THREE.MeshBasicMaterial({ color: 0x0c1a12 }))
+coreGroup.add(glow)
+
+// ── Marketplace nodes + data streams + parcels ─────────────────────────
+const markets = ['Amazon', 'Walmart', 'Shopify', 'TikTok Shop', 'eBay', 'Etsy']
+const nodes = markets.map((name, i) => {
+  const a = (i / markets.length) * Math.PI * 2 + 0.4
+  const pos = new THREE.Vector3(Math.cos(a) * 7.2, Math.sin(i * 1.7) * 1.6, Math.sin(a) * 7.2)
+  const g = new THREE.Group(); g.position.copy(pos)
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.018, 8, 64), new THREE.MeshBasicMaterial({ color: 0x61ce70 }))
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.18), new THREE.MeshBasicMaterial({ color: 0xa8f5b6 }))
+  g.add(ring, gem); scene.add(g)
+  return { name, g, ring, gem, pos }
+})
+const streamMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 } },
+  vertexShader: `attribute float aT; varying float vT; void main(){ vT=aT; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform float uTime,uAlpha; varying float vT; void main(){ float d=fract(vT*6.-uTime*.6); float a=smoothstep(.0,.15,d)*smoothstep(.45,.15,d); gl_FragColor=vec4(vec3(.38,.81,.44)*1.6, (.12+a)*uAlpha); }`,
+})
+const curves = nodes.map(n => {
+  const start = n.pos.clone().normalize().multiplyScalar(R + 0.2)
+  const mid = start.clone().lerp(n.pos, 0.5).add(new THREE.Vector3(0, 2.2, 0))
+  const c = new THREE.QuadraticBezierCurve3(start, mid, n.pos)
+  const pts = c.getPoints(80), geo = new THREE.BufferGeometry().setFromPoints(pts)
+  geo.setAttribute('aT', new THREE.BufferAttribute(new Float32Array(pts.map((_, k) => k / 80)), 1))
+  scene.add(new THREE.Line(geo, streamMat))
+  return c
+})
+const P = mobile ? 24 : 60
+const parcels = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.12, 0.12), new THREE.MeshBasicMaterial({ color: 0xe9ede6 }), P)
+const parcelState = Array.from({ length: P }, (_, i) => ({ c: i % curves.length, t: Math.random(), s: 0.05 + Math.random() * 0.08 }))
+scene.add(parcels)
+
+// ── Dust ────────────────────────────────────────────────────────────────
+const D = mobile ? 500 : 1600, dpos = new Float32Array(D * 3)
+for (let i = 0; i < D; i++) { dpos[i * 3] = (Math.random() - .5) * 40; dpos[i * 3 + 1] = (Math.random() - .5) * 24; dpos[i * 3 + 2] = (Math.random() - .5) * 40 }
+const dust = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(dpos, 3)), new THREE.PointsMaterial({ color: 0x5c6b62, size: 0.035, sizeAttenuation: true }))
+scene.add(dust)
+
+// ── Post ────────────────────────────────────────────────────────────────
+let composer = null
+if (!mobile) {
+  composer = new EffectComposer(renderer)
+  composer.addPass(new RenderPass(scene, camera))
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.45, 0.5))
+  composer.addPass(new OutputPass())
+}
+
+// ── Scroll-driven camera rail ───────────────────────────────────────────
+const K = [ // cam, look, coreOffset, nodes alpha, energy
+  { cam: [0, 0.5, mobile ? 14 : 10], look: [0, 0, 0], core: [mobile ? 0 : 2.6, mobile ? 3.6 : 0.2, 0], na: 0.15, e: 0.25 },
+  { cam: [2.4, 1.6, 6.2], look: [2.6, 0.4, 0], core: [mobile ? 0.6 : 3.2, mobile ? 2.4 : 0, 0], na: 0.1, e: 0.45 },
+  { cam: [0, 5.5, 17], look: [0, -0.4, 0], core: [0, 0, 0], na: 1, e: 0.6 },
+  { cam: [-7, 1.6, 7], look: [1.5, 0, 0], core: [0, 0, 0], na: 0.8, e: 0.8 },
+  { cam: [0, 0.2, mobile ? 11 : 8.5], look: [0, 0, 0], core: [0, mobile ? 2.2 : 0.4, 0], na: 0.4, e: 1 },
+]
+const v = (a) => new THREE.Vector3(...a)
+let scrollP = 0, smoothP = 0
+const sections = [...document.querySelectorAll('section')]
+const onScroll = () => {
+  const max = document.documentElement.scrollHeight - innerHeight
+  scrollP = max > 0 ? (scrollY / max) * (K.length - 1) : 0
+  document.getElementById('prog').style.transform = `scaleX(${scrollY / Math.max(1, max)})`
+  const idx = Math.min(K.length - 1, Math.round(scrollP))
+  document.querySelectorAll('.dock a:not(.cta)').forEach((a, i) => a.classList.toggle('on', i === Math.min(idx, 3)))
+}
+addEventListener('scroll', onScroll, { passive: true }); onScroll()
+
+// pointer
+const pointer = new THREE.Vector2(), ray = new THREE.Raycaster(), hitSphere = new THREE.Sphere(new THREE.Vector3(), R + 0.3), hit = new THREE.Vector3()
+let pk = 0
+addEventListener('pointermove', (e) => {
+  pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1)
+  document.getElementById('coord').textContent = `x ${pointer.x.toFixed(3)} · y ${pointer.y.toFixed(3)}`
+})
+
+// labels
+const labelEl = document.getElementById('labels')
+const labels = nodes.map(n => { const d = document.createElement('div'); d.className = 'mono'; d.textContent = n.name; labelEl.appendChild(d); return d })
+
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), look = new THREE.Vector3(), proj = new THREE.Vector3()
+const clock = new THREE.Clock()
+function frame() {
+  const t = clock.getElapsedTime()
+  smoothP += (scrollP - smoothP) * (reduced ? 1 : 0.06)
+  const i = Math.min(K.length - 2, Math.floor(smoothP)), f = smoothP - i
+  const e = f * f * (3 - 2 * f), a = K[i], b = K[i + 1]
+  tmpA.copy(v(a.cam)).lerp(v(b.cam), e)
+  camera.position.copy(tmpA).add(new THREE.Vector3(pointer.x * 0.5, pointer.y * 0.3, 0))
+  look.copy(v(a.look)).lerp(v(b.look), e); camera.lookAt(look)
+  coreGroup.position.copy(v(a.core)).lerp(v(b.core), e)
+  const na = a.na + (b.na - a.na) * e, energy = a.e + (b.e - a.e) * e
+  coreGroup.rotation.y = t * 0.06 + smoothP * 0.5
+  coreGroup.rotation.x = Math.sin(t * 0.2) * 0.08
+
+  // pointer → surface direction
+  ray.setFromCamera(pointer, camera)
+  hitSphere.center.copy(coreGroup.position)
+  const got = ray.ray.intersectSphere(hitSphere, hit)
+  pk += ((got ? 1 : 0) - pk) * 0.08
+  if (got) coreMat.uniforms.uPointer.value.copy(hit.sub(coreGroup.position)).normalize()
+  coreMat.uniforms.uPointerK.value = pk
+  coreMat.uniforms.uTime.value = t
+  coreMat.uniforms.uEnergy.value = energy
+  streamMat.uniforms.uTime.value = t
+  streamMat.uniforms.uAlpha.value = na
+
+  nodes.forEach((n, k) => {
+    n.ring.rotation.x = t * 0.6 + k; n.ring.rotation.y = t * 0.4; n.gem.rotation.y = t
+    n.g.scale.setScalar(0.4 + na * 0.6)
+    proj.copy(n.g.position).project(camera)
+    const L = labels[k]
+    L.style.left = `${(proj.x * .5 + .5) * innerWidth}px`; L.style.top = `${(-proj.y * .5 + .5) * innerHeight}px`
+    L.style.opacity = proj.z < 1 && na > 0.5 ? String((na - .5) * 2) : '0'
+  })
+  parcelState.forEach((p, k) => {
+    p.t += p.s * 0.016 * (0.5 + energy); if (p.t > 1) { p.t = 0; p.c = (p.c + 1) % curves.length }
+    curves[p.c].getPoint(p.t, tmpB)
+    m.compose(tmpB, q.setFromEuler(new THREE.Euler(t + k, t * .7, 0)), new THREE.Vector3(1, 1, 1).multiplyScalar(na * Math.sin(p.t * Math.PI)))
+    parcels.setMatrixAt(k, m)
+  })
+  parcels.instanceMatrix.needsUpdate = true
+  dust.rotation.y = t * 0.01
+
+  composer ? composer.render() : renderer.render(scene, camera)
+  if (!reduced) requestAnimationFrame(frame)
+}
+frame()
+if (reduced) addEventListener('scroll', () => requestAnimationFrame(frame), { passive: true })
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix()
+  renderer.setSize(innerWidth, innerHeight); composer?.setSize(innerWidth, innerHeight)
+})
+</script>
+</body>
+</html>

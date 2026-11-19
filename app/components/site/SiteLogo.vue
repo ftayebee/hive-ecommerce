@@ -1,13 +1,10 @@
-<script setup lang="ts">
-defineProps<{ dark?: boolean }>()
-</script>
-
 <template>
-  <NuxtLink to="/" class="group flex shrink-0 items-center gap-2.5 whitespace-nowrap" aria-label="Hive Ecommerce, home">
-    <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true" class="transition-transform duration-700 ease-(--ease-out-expo) group-hover:rotate-[60deg]">
-      <path d="M15 2.2 26.1 8.6v12.8L15 27.8 3.9 21.4V8.6z" :stroke="dark ? '#61CE70' : '#237A38'" stroke-width="1.6" />
-      <path d="M15 9.1l5.1 2.95v5.9L15 20.9l-5.1-2.95v-5.9z" :fill="dark ? '#61CE70' : '#111713'" />
+  <NuxtLink to="/" class="group flex items-center gap-2.5">
+    <svg width="22" height="25" viewBox="0 0 22 25" aria-hidden="true" class="transition-transform duration-700 ease-(--ease-organic) group-hover:rotate-[60deg]">
+      <path d="M11 1.2 20.5 6.6v11.8L11 23.8 1.5 18.4V6.6z" fill="none" stroke="currentColor" stroke-width="1.8" />
+      <path d="M11 8 15.3 10.5v5L11 18l-4.3-2.5v-5z" class="fill-chloro" />
     </svg>
-    <span class="text-[1.12rem] font-semibold tracking-[-.03em]" :class="dark ? 'text-paper-100' : 'text-ink-900'">Hive<span class="font-normal opacity-70"> Ecommerce</span></span>
+    <span class="font-display text-[1.45rem] font-extrabold leading-none tracking-[-.045em]">hive</span>
+    <span class="meta hidden translate-y-px opacity-70 sm:inline">ecommerce</span><span class="sr-only"> home</span>
   </NuxtLink>
 </template>

@@ -51,6 +51,12 @@ export function useLeadForm<T extends Record<string, string | boolean>>(formType
     return list.map(validateField).every(Boolean)
   }
 
+  // Clear errors live as the user fixes a field, so the layout is stable before they
+  // click submit (otherwise a blur-triggered error removal shifts the button mid-click).
+  watch(() => ({ ...values }), () => {
+    for (const k of Object.keys(errors)) validateField(k as keyof T)
+  })
+
   const markStarted = () => {
     if (started.value) return
     started.value = true

@@ -1,24 +1,19 @@
 <script setup lang="ts">
 import { site } from '~/data/site'
 defineProps<{ title: string; updated: string }>()
-const pendingLegal = !site.legalName || !site.contact.email
+useStageContext({ form: 'technology', seed: 0.12 })
+const pending = !site.legalName || !site.contact.email
 </script>
 
 <template>
   <div>
-    <section class="bg-paper-100 pt-[calc(var(--header-h)+clamp(2.5rem,6vw,5rem))] pb-10">
-      <div class="container-x">
-        <h1 class="text-display-lg">{{ title }}</h1>
-        <p class="eyebrow mt-6 text-mute-500">Last updated {{ updated }}</p>
-        <p v-if="pendingLegal" role="note" class="mt-8 max-w-[70ch] rounded-md border border-dashed border-signal-700 bg-paper-50 p-4 text-sm text-mute-500">
-          <strong class="text-ink-900">Draft pending legal review.</strong> This page is a working template. The legal entity, registered address, contact email and governing law must be confirmed by Hive Ecommerce and reviewed by a qualified lawyer before launch.
-        </p>
-      </div>
+    <section data-hero data-stage="quiet" data-index="Policy" class="wrap pb-12 pt-[calc(var(--bar)+5rem)]">
+      <UiRise tag="h1" :text="title" class="d-xl" />
+      <p class="meta mt-6 text-mute">Last updated {{ updated }}</p>
+      <p v-if="pending" role="note" class="mt-8 max-w-[70ch] border-l-2 border-deep pl-4 text-sm text-mute">
+        <strong class="text-ink">Draft pending legal review.</strong> The legal entity, registered address, contact email and governing law must be confirmed by Hive Ecommerce and reviewed by a qualified lawyer before launch.
+      </p>
     </section>
-    <section class="bg-paper-100 pb-[var(--section-y)]">
-      <div class="container-x">
-        <div class="prose-hive"><slot /></div>
-      </div>
-    </section>
+    <section data-stage="quiet" data-index="Text" class="wrap pb-[var(--sy)]"><div class="prose-hive md:ml-[25%]"><slot /></div></section>
   </div>
 </template>

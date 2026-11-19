@@ -1,3 +1,5 @@
+> **RETIRED 2026-11-19.** Replaced by `design/DESIGN-SYSTEM.md` (the "Digital Organism" redesign). Kept for history.
+
 # Hive Ecommerce: Design System v1
 
 > Status: **Proposal for approval** · 2026-11-18

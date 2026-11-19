@@ -15,6 +15,9 @@ logs
 .env.*
 !.env.example
 
+# Upload package (rebuild with `npm run generate` + package step in deploy/PUBLISH.md)
+deploy/package/
+
 # Local QA helpers
 tools/mock-webhook/received.jsonl
 hive-config.php

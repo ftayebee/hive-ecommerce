@@ -1,39 +1,28 @@
 <script setup lang="ts">
 import { industryList as list } from '~/data/catalog'
-
+useStageContext({ form: 'organism', seed: 0.18 })
 usePageSeo({
   title: 'Industries We Serve | Hive Ecommerce',
   description: 'Hive Ecommerce supports marketplace brands in beauty, supplements, home and kitchen, pet, baby and sports categories, with category-specific know-how.',
-  path: '/industries/',
-  breadcrumbs: [{ name: 'Industries', path: '/industries/' }],
+  path: '/industries/', breadcrumbs: [{ name: 'Industries', path: '/industries/' }],
 })
 </script>
 
 <template>
   <div>
-    <BlocksPageHero
-      eyebrow="Industries"
-      title="Every category has its|own *rules.*"
-      intro="Gating, compliance documents, seasonality and buyer expectations differ by category. We plan around them from day one."
-      :breadcrumbs="[{ name: 'Industries', path: '/industries/' }]"
-    />
-    <section class="bg-paper-100 pb-[var(--section-y)]">
-      <div class="container-x grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        <NuxtLink
-          v-for="(ind, i) in list" :key="ind.slug" :to="`/industries/${ind.slug}/`" data-reveal :style="{ '--d': `${(i % 3) * 0.06}s` }"
-          class="group flex min-h-[340px] flex-col justify-between rounded-lg border border-paper-300 bg-paper-50 p-8 transition-colors duration-500 hover:border-ink-900 hover:bg-ink-900 hover:text-paper-100"
-        >
-          <div class="flex items-start justify-between">
-            <UiHexTile :icon="ind.icon" size="lg" class="transition-colors duration-500 group-hover:bg-signal-400! group-hover:text-ink-900!" />
-            <UiIcon name="arrow-up-right" :size="24" class="transition-transform duration-500 group-hover:rotate-45" />
-          </div>
-          <div>
-            <h2 class="text-h3">{{ ind.title }}</h2>
-            <p class="mt-2 text-mute-500 transition-colors group-hover:text-mute-300">{{ ind.short }}</p>
-          </div>
-        </NuxtLink>
-      </div>
+    <BlocksPageHead title="Every category|has its own *rules.*" kicker="Industries" intro="Gating, compliance documents, seasonality and buyer expectations differ by category. We plan around them from day one." :crumbs="[{ name: 'Industries', path: '/industries/' }]" />
+    <section data-stage="quiet" data-index="Categories" class="wrap pb-[var(--sy)]" aria-label="Industries">
+      <ol role="list" class="border-t border-rule">
+        <li v-for="(ind, i) in list" :key="ind.slug">
+          <NuxtLink :to="`/industries/${ind.slug}/`" class="group grid items-baseline gap-4 border-b border-rule py-8 md:grid-cols-[4rem_1fr_1fr_auto]" data-cursor="Open">
+            <span class="meta text-mute">{{ String(i + 1).padStart(2, '0') }}</span>
+            <span class="d-md transition-transform duration-700 ease-(--ease-organic) group-hover:translate-x-3">{{ ind.title }}</span>
+            <span class="text-mute">{{ ind.short }}</span>
+            <UiIcon name="arrow-ne" :size="22" class="transition-transform duration-500 group-hover:rotate-45" />
+          </NuxtLink>
+        </li>
+      </ol>
     </section>
-    <BlocksCtaBand />
+    <BlocksCtaGrow />
   </div>
 </template>

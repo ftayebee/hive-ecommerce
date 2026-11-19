@@ -1,52 +1,38 @@
 <script setup lang="ts">
 import { homeFaqs } from '~/data/faqs'
 
-definePageMeta({ theme: 'dark' })
-
+useStageContext({ form: 'organism', seed: 0 })
+useHead({ link: [{ rel: 'preload', as: 'image', href: '/organism-poster.webp', type: 'image/webp', fetchpriority: 'high' }] })
 usePageSeo({
   title: 'Hive Ecommerce: eCommerce Growth Agency for Amazon & Walmart',
-  description: 'Hive Ecommerce helps brands grow on Amazon, Walmart and global marketplaces with connected strategy, PPC, listings, creative and operations. Get a free audit.',
+  description: 'Hive Ecommerce grows brands on Amazon, Walmart and global marketplaces with connected strategy, advertising, creative, technology and operations.',
   path: '/',
 })
-
-useSchemaOrg([
-  {
-    '@type': 'ProfessionalService',
-    name: 'Hive Ecommerce',
-    description: 'eCommerce growth agency for Amazon, Walmart and global marketplaces.',
-    areaServed: ['US', 'GB', 'CA', 'EU', 'AU'],
-    serviceType: ['Amazon account management', 'Amazon PPC management', 'Walmart marketplace management', 'Listing optimization', 'eCommerce creative'],
-  },
-])
+useSchemaOrg([{
+  '@type': 'ProfessionalService', name: 'Hive Ecommerce',
+  description: 'eCommerce growth agency for Amazon, Walmart and global marketplaces.',
+  areaServed: ['US', 'GB', 'CA', 'EU', 'AU', 'AE'],
+  serviceType: ['Amazon account management', 'Amazon PPC management', 'Walmart marketplace management', 'Listing optimization', 'eCommerce creative', 'Marketplace expansion'],
+}])
 </script>
 
 <template>
   <div>
     <HomeHero />
-    <HomeIntro />
-    <HomeFacts />
-    <HomeServices />
+    <HomePractice />
     <HomeEcosystem />
-    <HomeWhy />
+    <HomeServices />
     <HomeProcess />
     <HomeWork />
-    <HomeResults />
-    <HomeAi />
-    <HomeIndustries />
-    <BlocksTestimonials />
-    <HomeInsights />
-    <section class="section-y bg-paper-100 pt-0!" aria-labelledby="faq-title">
-      <div class="container-x grid gap-12 lg:grid-cols-12">
-        <div class="lg:col-span-4">
-          <p data-reveal class="eyebrow mb-6 text-signal-700">FAQ</p>
-          <UiSplitText id="faq-title" tag="h2" text="Questions,|*answered.*" class="text-h2 [&_.serif-accent]:text-signal-700" />
-          <p data-reveal class="mt-6 text-mute-500">Something else on your mind? <NuxtLink to="/contact/" class="text-signal-700 underline underline-offset-4">Ask us directly.</NuxtLink></p>
-        </div>
-        <div class="lg:col-span-8">
-          <UiFaqList :items="homeFaqs" />
-        </div>
+    <HomeProof />
+    <HomeWhy />
+    <section data-stage="quiet" data-index="Questions" class="sy wrap grid gap-12 md:grid-cols-12" aria-labelledby="faq-h">
+      <div class="md:col-span-4">
+        <p class="kicker mb-6" data-reveal>FAQ</p>
+        <UiRise id="faq-h" text="Questions,|*answered.*" class="d-md" accent="text-deep" />
       </div>
+      <div class="md:col-span-8"><UiFaq :items="homeFaqs" /></div>
     </section>
-    <BlocksCtaBand />
+    <HomeCta />
   </div>
 </template>

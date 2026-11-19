@@ -1,11 +1,17 @@
+<script setup lang="ts">
+const menu = ref(false)
+</script>
+
 <template>
-  <div class="relative flex min-h-svh flex-col">
-    <SiteHeader />
-    <main id="main" class="flex-1" tabindex="-1">
+  <div class="grain relative">
+    <StageTheStage />
+    <SiteTopBar v-model:open="menu" />
+    <SiteMenu v-model:open="menu" />
+    <SiteIndex />
+    <main id="main" tabindex="-1" class="relative">
       <slot />
     </main>
     <SiteFooter />
-    <SiteFloatingContact />
     <SiteCursor />
   </div>
 </template>

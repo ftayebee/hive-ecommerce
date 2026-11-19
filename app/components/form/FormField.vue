@@ -1,71 +1,44 @@
 <script setup lang="ts">
-/** Accessible labelled field: input | textarea | select | checkbox. */
+/** Underline field: input | textarea | select | checkbox. Labels always visible; errors linked. */
 const props = withDefaults(defineProps<{
-  label: string
-  name: string
+  label: string; name: string
   type?: 'text' | 'email' | 'url' | 'tel' | 'textarea' | 'select' | 'checkbox'
-  error?: string
-  hint?: string
-  required?: boolean
-  options?: string[]
-  placeholder?: string
-  autocomplete?: string
-  dark?: boolean
-  rows?: number
+  error?: string; hint?: string; required?: boolean; options?: string[]; placeholder?: string; autocomplete?: string; light?: boolean; rows?: number
 }>(), { type: 'text', rows: 4 })
-
 const model = defineModel<string | boolean>({ required: true })
-const emit = defineEmits<{ blur: []; focus: [] }>()
+const emit = defineEmits<{ blur: [] }>()
+// Explicit binding for <select> (deterministic across re-renders); re-validates on change.
+const onSelect = (e: Event) => { model.value = (e.target as HTMLSelectElement).value; emit('blur') }
 const id = `f-${props.name}-${useId()}`
 const describedBy = computed(() => [props.error && `${id}-err`, props.hint && `${id}-hint`].filter(Boolean).join(' ') || undefined)
-const base = computed(() => [
-  'w-full rounded-sm border bg-transparent px-4 text-[1rem] transition-[border-color,box-shadow] duration-300 outline-none',
-  props.dark
-    ? 'border-ink-700 text-paper-100 placeholder:text-mute-400 focus:border-signal-400 focus:shadow-[0_0_0_3px_rgb(97_206_112/.18)]'
-    : 'border-paper-300 bg-paper-50! text-ink-900 placeholder:text-mute-400 focus:border-ink-900 focus:shadow-[0_0_0_3px_rgb(17_23_19/.08)]',
+const field = computed(() => [
+  'w-full bg-transparent border-0 border-b-[1.5px] px-0 text-[1.08rem] outline-none transition-colors duration-300 rounded-none',
+  props.light ? 'border-rule-d text-bone placeholder:text-mute-d focus:border-chloro' : 'border-rule text-ink placeholder:text-mute focus:border-ink',
   props.error && 'border-danger!',
 ])
 </script>
 
 <template>
   <div>
-    <template v-if="type === 'checkbox'">
-      <label :for="id" class="flex cursor-pointer items-start gap-3 text-sm" :class="dark ? 'text-mute-300' : 'text-mute-500'">
-        <input
-          :id="id" v-model="model" type="checkbox" :name="name" :required="required"
-          :aria-invalid="!!error" :aria-describedby="describedBy"
-          class="mt-0.5 size-5 shrink-0 cursor-pointer rounded-xs accent-signal-700"
-          @blur="emit('blur')" @focus="emit('focus')"
-        >
-        <span><slot>{{ label }}</slot></span>
-      </label>
-    </template>
+    <label v-if="type === 'checkbox'" :for="id" class="flex cursor-pointer items-start gap-3 text-sm" :class="light ? 'text-mute-d' : 'text-mute'">
+      <input :id="id" v-model="model" type="checkbox" :name="name" :required="required" :aria-invalid="!!error" :aria-describedby="describedBy" class="mt-0.5 size-5 shrink-0 cursor-pointer accent-deep" @blur="emit('blur')">
+      <span><slot>{{ label }}</slot></span>
+    </label>
     <template v-else>
-      <label :for="id" class="mb-2 block text-sm font-medium" :class="dark ? 'text-paper-100' : 'text-ink-900'">
-        {{ label }}<span v-if="required" class="text-signal-700" aria-hidden="true"> *</span><span v-else class="font-normal" :class="dark ? 'text-mute-300' : 'text-mute-500'"> (optional)</span>
+      <label :for="id" class="kicker block" :class="light ? 'text-mute-d' : 'text-mute'">
+        {{ label }}<span v-if="required" aria-hidden="true" :class="light ? 'text-chloro' : 'text-deep'"> *</span><span v-else class="normal-case"> (optional)</span>
       </label>
-      <textarea
-        v-if="type === 'textarea'" :id="id" v-model="model as string" :name="name" :rows="rows" :required="required"
-        :placeholder="placeholder" :aria-invalid="!!error" :aria-describedby="describedBy"
-        :class="[base, 'resize-y py-3']" @blur="emit('blur')" @focus="emit('focus')"
-      />
+      <textarea v-if="type === 'textarea'" :id="id" v-model="model as string" :name="name" :rows="rows" :required="required" :placeholder="placeholder" :aria-invalid="!!error" :aria-describedby="describedBy" :class="[field, 'resize-y pb-2 pt-2']" @blur="emit('blur')" />
       <div v-else-if="type === 'select'" class="relative">
-        <select
-          :id="id" v-model="model as string" :name="name" :required="required" :aria-invalid="!!error" :aria-describedby="describedBy"
-          :class="[base, 'h-[52px] cursor-pointer appearance-none pr-10']" @blur="emit('blur')" @focus="emit('focus')"
-        >
-          <option value="" disabled>{{ placeholder || 'Select an option' }}</option>
-          <option v-for="o in options" :key="o" :value="o">{{ o }}</option>
+        <select :id="id" :value="model" :name="name" :required="required" :aria-invalid="!!error" :aria-describedby="describedBy" :class="[field, 'h-12 cursor-pointer appearance-none pr-8']" @change="onSelect" @blur="emit('blur')">
+          <option value="" disabled :selected="!model">{{ placeholder || 'Choose one' }}</option>
+          <option v-for="o in options" :key="o" :value="o" :selected="model === o" class="text-ink">{{ o }}</option>
         </select>
-        <UiIcon name="chevron-down" :size="18" class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-mute-400" />
+        <svg class="pointer-events-none absolute right-1 top-1/2 size-4 -translate-y-1/2 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" /></svg>
       </div>
-      <input
-        v-else :id="id" v-model="model as string" :type="type" :name="name" :required="required" :placeholder="placeholder"
-        :autocomplete="autocomplete" :aria-invalid="!!error" :aria-describedby="describedBy"
-        :class="[base, 'h-[52px]']" @blur="emit('blur')" @focus="emit('focus')"
-      >
+      <input v-else :id="id" v-model="model as string" :type="type" :name="name" :required="required" :placeholder="placeholder" :autocomplete="autocomplete" :aria-invalid="!!error" :aria-describedby="describedBy" :class="[field, 'h-12']" @blur="emit('blur')">
     </template>
-    <p v-if="hint && !error" :id="`${id}-hint`" class="mt-1.5 text-sm" :class="dark ? 'text-mute-400' : 'text-mute-500'">{{ hint }}</p>
-    <p v-if="error" :id="`${id}-err`" class="mt-1.5 flex items-center gap-1.5 text-sm text-danger" :class="dark && 'text-[#F08A78]!'" role="alert">{{ error }}</p>
+    <p v-if="hint && !error" :id="`${id}-hint`" class="mt-1.5 text-sm" :class="light ? 'text-mute-d' : 'text-mute'">{{ hint }}</p>
+    <p v-if="error" :id="`${id}-err`" role="alert" class="mt-1.5 text-sm" :class="light ? 'text-[#F2A493]' : 'text-danger'">{{ error }}</p>
   </div>
 </template>

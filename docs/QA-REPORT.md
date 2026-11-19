@@ -1,117 +1,100 @@
-# QA Report
+# QA Report: "Digital Organism" Redesign
 
-> Date: 2026-11-18 · Build: `nuxt generate` (Nuxt 4.6.4, Node 26.13.1) · Served locally with the PHP router (`tools/php-router.php`, gzip on) to mimic Hostinger.
-> Browsers: Chromium (built-in pane) and Microsoft Edge headless (Lighthouse 12).
+> 2026-11-19 · Build: `nuxt generate` (Nuxt 4.6.4, Node 26) served by `tools/php-router.php` (gzip, as on Hostinger).
+> Browsers: Microsoft Edge (Chromium) via Playwright 1.65 with hardware WebGL; Edge with `--disable-gpu` for the fallback path.
 
 ## 1. Summary
 
 | Area | Result |
 |---|---|
-| Build | ✅ 177 prerendered routes (80 HTML pages + payloads, sitemap and robots), 0 prerender errors (`failOnError: true`) |
+| Build | ✅ 177 prerendered routes, 0 errors |
 | TypeScript | ✅ `vue-tsc -b --noEmit` exit 0 |
-| Internal links | ✅ 79 crawlable pages, 0 broken links, 0 non-200 responses. Unknown URLs return 404 with a branded page. |
-| SEO metadata | ✅ 1 `<h1>` per page, self-referencing canonical with trailing slash, meta description 70–160 chars, OG image + Twitter card on every page |
-| Sitemap | ✅ `sitemap.xml` holds exactly the 79 crawlable pages. The thank-you page is excluded and noindexed. |
-| robots.txt | ✅ Allows all and references the sitemap. Disallows `/growth-audit/thank-you/` and `/api/`. |
-| Structured data | ✅ Organization + WebSite (all), ProfessionalService (home), Service + OfferCatalog (hubs), Service (service pages), BreadcrumbList (inner pages), FAQPage (pages with FAQs), BlogPosting (articles), CreativeWork (work). No self-served review ratings. |
-| Hydration | ✅ No warnings on 15 representative pages (production build with hydration debugging on) |
-| Forms | ✅ Full flow tested (see §4) |
-| Accessibility | ✅ Lighthouse 100 on all tested pages after fixes |
+| End-to-end suite (`tools/qa-e2e.mjs`) | ✅ **19/19 checks pass** (§3) |
+| Crawl | ✅ 79 pages, all 200, exactly one `<h1>`, self-referencing canonical |
+| Accessibility (Lighthouse) | ✅ 100 on all 10 measured page/device runs |
+| SEO / Best practices | ✅ 100 / 100 on all measured runs |
+| CLS | ✅ 0 on all measured runs |
+| Console errors | ✅ none on home (desktop/mobile) or during navigation |
 
 ## 2. Lighthouse (local static build, simulated throttling)
 
-| Page | Device | Perf | A11y | Best Pr. | SEO | FCP | LCP | TBT | CLS |
-|---|---|---|---|---|---|---|---|---|---|
-| `/` | Mobile | 81 | 100* | 100 | 100 | 2.6 s | 2.7 s | 450 ms | 0 |
-| `/` | Desktop | 99 | 100* | 100 | 100 | 0.6 s | 0.9 s | 60 ms | 0.003 |
-| `/services/amazon/ppc-management/` | Mobile | 85 | 100 | 100 | 100 | 2.6 s | 3.5 s | 160 ms | 0 |
-| `/services/amazon/ppc-management/` | Desktop | 99 | 100 | 100 | 100 | 0.6 s | 0.8 s | 10 ms | 0.002 |
-| `/work/` | Mobile | 89 | 100 | 100 | 100 | 2.6 s | 3.0 s | 130 ms | 0 |
-| `/insights/tacos-vs-acos-profit-targets/` | Mobile | 85 | 100 | 100 | 100 | 2.4 s | 2.5 s | 380 ms | 0 |
-| `/growth-audit/` | Mobile | 88 | 100 | 100 | 100 | 2.5 s | 3.0 s | 170 ms | 0 |
-| `/contact/` | Mobile | 93 | 100 | 100 | 100 | 2.2 s | 2.7 s | 150 ms | 0.001 |
+See `qa/lighthouse.md` for the latest table.
 
-\*Homepage accessibility was 96 in this run because of one contrast issue in the facts band. It was fixed and re-measured at 100.
+| Page | Device | Perf | A11y | BP | SEO | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|---|
+| `/` | Mobile | 88 | 100 | 100 | 100 | 2.9 s | 270 ms | 0 |
+| `/` | Desktop | 93 | 100 | 100 | 100 | 0.9 s | 190 ms | 0 |
+| `/services/amazon/ppc-management/` | Mobile | 73 | 100 | 100 | 100 | 4.6 s | 320 ms | 0 |
+| `/services/amazon/ppc-management/` | Desktop | 94 | 100 | 100 | 100 | 0.9 s | 180 ms | 0 |
+| `/services/walmart/` | Mobile | 80 | 100 | 100 | 100 | 4.5 s | 140 ms | 0 |
+| `/work/` | Mobile | 77 | 100 | 100 | 100 | 4.3 s | 280 ms | 0 |
+| `/growth-audit/` | Mobile | 86 | 100 | 100 | 100 | 3.8 s | 110 ms | 0 |
+| `/insights/…` | Mobile | 75 | 100 | 100 | 100 | 4.5 s | 250 ms | 0 |
+| `/about/` | Desktop | 95 | 100 | 100 | 100 | 0.8 s | 180 ms | 0 |
+| `/contact/` | Mobile | 85 | 100 | 100 | 100 | 3.9 s | 100 ms | 0 |
 
-**Notes**
-- Mobile scores use Lighthouse's simulated slow 4G with 4× CPU throttling against PHP's single-threaded dev server (TTFB around 120–450 ms). Hostinger's LiteSpeed with Brotli and HTTP/2 should do better. **Re-run Lighthouse on the live domain after launch.**
-- Homepage transfer is about 450 KB on first load (down from 2.5 MB in the first build; ZonHack's homepage is about 8.3 MB). three.js loads only after interaction or idle.
-- CLS stays at or below 0.05 on every tested page.
+Mobile figures use Lighthouse's slow-4G and 4× CPU simulation against PHP's single-threaded dev server. Inner-page mobile LCP is the large headline's word-rise animation (capped stagger). Re-measure on the live Hostinger domain (Brotli, HTTP/2).
 
-### Performance work done during QA
-1. Removed about 215 KB of service copy from every page: a build-time lightweight catalog for menus, with full content delivered through a 3 KB payload per page.
-2. Tree-shaken three.js through named re-exports (725 KB to 528 KB raw). WebGL now loads on first interaction or after load and idle.
-3. GSAP and Lenis are lazy-loaded after first paint, out of the critical path.
-4. Hero reveals run in pure CSS, so LCP no longer waits for JavaScript.
-5. Fewer DOM nodes in menus: inactive lists are no longer rendered.
+### Performance problems found and fixed during QA
 
-## 3. Functional checks
-
-| Check | Result |
+| Problem | Fix |
 |---|---|
-| Desktop mega-menu (hover, click, focus, category switching, Escape, click-outside) | ✅ (Escape and click-outside added during QA) |
-| Mobile menu (open, accordion, navigate, closes on route change, body scroll lock) | ✅ (fixed: the panel was clipped by the header's transform, now teleported to `<body>`) |
-| Header CTA hidden under 640 px | ✅ (fixed: class conflict) |
-| Services directory: category filter + text search + empty state | ✅ |
-| Work filter (7 categories, counts, empty categories disabled) | ✅ |
-| FAQ accordions (`aria-expanded`, `aria-controls`, keyboard) | ✅ |
-| Ecosystem map (buttons with `aria-pressed`, live region) | ✅ |
-| Industries carousel (buttons, drag, native swipe) | ✅ |
-| Work lightbox (open, close button, Escape) | ✅ |
-| Client-side navigation loads payload JSON, not data bundles | ✅ |
-| Reduced motion: reveals instant, no Lenis, no pinning, WebGL static frame | ✅ (code paths reviewed; CSS media query verified) |
-| No-JS: all content visible (`.js-motion` is only added by a head script, with a 4 s fail-safe) | ✅ |
-| 404 page | ✅ |
-| Analytics plugin loads nothing unless an ID is configured | ✅ |
+| Icosahedron detail 120 (~290k triangles) caused 7–10 s blocking on mobile | Detail 64 / 40 / 32 by tier (≤ 84k triangles) |
+| Synchronous shader compile blocked the main thread | `renderer.compileAsync()` before the loop starts |
+| Software WebGL (SwiftShader) took 7.7 s to boot | Detect software renderers and keep the poster plus static ink chapters |
+| WebGL competed with first paint | Boot on first interaction, or after `load` + idle |
+| Home LCP waited for a client-only poster | Poster rendered in SSR with `preload` + `fetchpriority=high` |
 
-## 4. Form and endpoint tests
+## 3. End-to-end checks (`node tools/qa-e2e.mjs`)
 
-Endpoint `/api/submit.php`, tested on the local PHP server:
-
-| Case | Expected | Result |
+| # | Check | Result |
 |---|---|---|
-| GET request | 405 | ✅ 405 |
-| Invalid email, missing store and consent | 422 + field errors | ✅ |
-| Honeypot filled | Silent 200, nothing processed | ✅ |
-| Submitted in under 3 s | Silent 200, nothing processed | ✅ |
-| Unknown form type | 400 | ✅ |
-| Contact message under 10 chars | 422 | ✅ |
-| Valid, no delivery configured | 502 + lead backed up to `hive-form-data/leads.jsonl` | ✅ |
-| Valid, with webhook | 200, webhook receives JSON | ✅ (mock webhook received the payload) |
-| Over 5 valid submissions in 15 min from one IP | 429 | ✅ |
+| 1–4 | Home desktop + mobile: WebGL stage boots, no console errors | ✅ |
+| 5–6 | Menu opens; closes on Escape | ✅ |
+| 7 | Menu navigation with membrane page transition completes (new h1 present) | ✅ |
+| 8–9 | Client-side navigation to a service page loads the 3 KB payload JSON, not the full data chunk | ✅ |
+| 10 | Navigation produces no console errors | ✅ |
+| 11 | Work category filter narrows the grid (12 → 1) | ✅ |
+| 12 | Services directory search filters | ✅ |
+| 13–15 | Growth audit: empty submit shows 4 errors → step 2 → consent → submit → thank-you (PHP endpoint + mock webhook) | ✅ |
+| 16 | Contact form client validation (email, length, consent) | ✅ |
+| 17 | Reduced motion: no animated initial states | ✅ |
+| 18 | Software/no-GPU browser: stage doesn't boot; poster visible; ink chapters solid | ✅ |
+| 19 | Full crawl: status 200, one h1, canonical on 79 pages | ✅ |
 
-Browser flow on `/growth-audit/`: empty submit shows 4 inline errors and focus moves to the first invalid field; step 2 opens; consent is required; submit redirects to `/growth-audit/thank-you/` ✅.
+### Bugs found and fixed through testing
 
-**Not testable locally:** real SMTP delivery through Hostinger (needs mailbox credentials) and Cloudflare Turnstile (needs keys). Test both after deployment (LAUNCH-CHECKLIST §D).
+1. **Click lost on "Continue"** (a real UX bug): after a validation error, blurring a corrected field removed its error line, the button shifted up mid-click and the click was lost. **Fix:** errors clear live as the user types, so the layout is stable before they click.
+2. **`<select>` binding** made explicit (`:value` + `change`) and re-validated on change.
+3. **Mobile menu panel clipped** by the header's transform (from the previous build) → menu rebuilt as a full-screen layer.
+4. **Hydration-safe reveals:** reveal state uses a `data-in` attribute (not a class) and starts after hydration.
 
-## 5. Responsive checks
+## 4. Visual QA
 
-Checked at 375 px (mobile emulation), about 800–1024 px (pane width) and 1280–1366 px:
-- No horizontal overflow at 375 px. Body `scrollWidth` equals the viewport.
-- Hero, navigation, services list, ecosystem, process (vertical stack on mobile, pinned horizontal scroll on desktop), work grid, forms and footer all reflow correctly.
-- Nav wrapping at 1024 px fixed: tighter spacing, and "Contact" hidden in the top bar below 1280 px (it stays reachable through the CTA, footer and mobile menu).
+Screenshots: `qa/screens/` (desktop 1440 / tablet 820 / mobile 390) and the boards `qa/board-desktop.jpg` and `qa/board-mobile.jpg`.
 
-## 6. Browser compatibility
+Issues found by comparing screenshots against the approved concept, all fixed:
+
+| Issue | Fix |
+|---|---|
+| `mix-blend-mode: difference` turned the green organism pink behind headlines (off-brand) | Blend removed; organism positioned beside the type |
+| Organism covering inner-page headlines | Page-hero state moved right and scaled; titles capped at 62% width |
+| Organism too large on phones (sized by viewport height) | Sizing now uses the smaller viewport side; mobile and tablet art direction parks it in corners during text-heavy chapters |
+| Tablet used desktop compositions | Stage treats <1024px as mobile art direction; hero headline anchors bottom until `lg` |
+| Light text on bone when an ink chapter was off-centre | Ink chapters carry their own ink layer between the backdrop and the canvas |
+| Pinned (scroll-jacked) services gallery broke layering and accessibility | Replaced by a native horizontal gallery (drag, arrows, keyboard, wheel) |
+
+## 5. Browser coverage
 
 | Browser | Status |
 |---|---|
-| Chromium / Chrome | ✅ Tested (pane) |
-| Microsoft Edge | ✅ Tested (headless Lighthouse runs) |
-| Firefox, Safari (macOS/iOS), Samsung Internet | ⚠️ **Not tested on real devices from this Windows environment.** The code uses broadly supported features: CSS `clip-path`, `svh` units, `color-mix`, Tailwind v4 output (targets Safari 16.4+, Chrome 111+, Firefox 128+), WebGL1/2 through three.js with a graceful poster fallback. Recommend a pass on BrowserStack or real devices before launch. |
+| Edge / Chromium (desktop + mobile emulation) | ✅ Automated (Playwright) |
+| Edge with GPU disabled (software fallback) | ✅ Automated |
+| Firefox, Safari (macOS/iOS), Samsung Internet | ⚠️ **Not tested.** This is a Windows machine with no WebKit or Firefox runtime installed. The code uses standard WebGL1/2 through three.js, CSS `clip-path`, `svh`, `color-mix` and Tailwind v4 output (Safari 16.4+). Recommend a BrowserStack or real-device pass before launch, especially iOS Safari WebGL. |
 
-## 7. Content and compliance checks
+## 6. Known limitations
 
-- No fabricated statistics, client names, logos, testimonials, certifications or team members. The homepage facts band shows only facts about the offering (counts of solution lines, services and platforms, and the stages of the operating model).
-- Demo portfolio items are labelled **"Demo concept"** on cards and detail pages, with a fictional-brand disclaimer.
-- The sample dashboard is labelled **"Sample · illustrative data"** with a caption.
-- Legal pages carry a visible **"Draft pending legal review"** notice until the entity name and email are supplied.
-- External article links: gov.uk, europa.eu and eur-lex links are standard official URLs. **Seller Central help links** (G1801 Code of Conduct, G200390640 product detail page rules, G202102950 A+ Content, G200213130 FBA reimbursement policy) match known article IDs, but they need a seller login, so they **could not be checked live**. Click through once while logged in.
-- No ZonHack text, imagery, testimonials or layouts were reused. The visual identity was deliberately differentiated (see `strategy/design-system.md` §0).
-
-## 8. Known limitations and follow-ups
-
-1. **Mobile performance 81–93** under simulated throttling. Further gains are possible by trimming homepage DOM size (about 2,000 nodes), splitting Nuxt Content's client runtime, or replacing the three.js hero with a custom WebGL2 shader (it is about 130 KB gzipped and lazy today).
-2. **Two article titles are 68–69 characters** (search engines may truncate them). Shorten them in the frontmatter if needed.
-3. **Case studies** are deliberately not built until genuine data exists.
-4. **Hidden-pane testing artifact:** in the agent's hidden browser pane, `requestAnimationFrame` pauses, which stalls Vue page transitions. This does not happen in a visible browser, where navigation was verified.
-5. **Cookie consent banner** is not included, because no cookies are set by default. Add one before enabling GA4 for UK/EU visitors.
+- Business information gaps are unchanged; see `docs/LAUNCH-CHECKLIST.md`.
+- Portfolio items are clearly labelled **demo concepts**; there are no case studies until real ones exist.
+- The poster must be regenerated (`node tools/make-poster.mjs`) if the organism shader or hero state changes.
+- Reference and competitor screenshots in `research/` show third-party sites. Keep the repository private, or remove those folders before making it public.

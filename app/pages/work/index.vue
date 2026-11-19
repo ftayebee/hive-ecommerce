@@ -1,50 +1,33 @@
 <script setup lang="ts">
 import type { WorkCategory } from '~/types/content'
 import { workItems, workCategoryLabel } from '~/data/work-meta'
-
+useStageContext({ form: 'creative', seed: 0.4 })
 usePageSeo({
   title: 'Our Work: Amazon Creative & A+ Content | Hive Ecommerce',
   description: 'Explore Hive Ecommerce creative work: Amazon listing images, A+ Content, Brand Stories, storefronts, packaging, product photography and eCommerce websites.',
-  path: '/work/',
-  breadcrumbs: [{ name: 'Our Work', path: '/work/' }],
+  path: '/work/', breadcrumbs: [{ name: 'Work', path: '/work/' }],
 })
-
 const cats = Object.keys(workCategoryLabel) as WorkCategory[]
 const active = ref<WorkCategory | 'all'>('all')
 const list = computed(() => (active.value === 'all' ? workItems : workItems.filter(w => w.category === active.value)))
 const countFor = (c: WorkCategory) => workItems.filter(w => w.category === c).length
+const spans = ['md:col-span-7', 'md:col-span-5 md:mt-32', 'md:col-span-4', 'md:col-span-4 md:mt-24', 'md:col-span-4']
 </script>
 
 <template>
   <div>
-    <BlocksPageHero
-      eyebrow="Our work"
-      title="Creative that earns|the *click.*"
-      intro="Every image, module and store we design starts from search data and buyer questions. Below are demo concepts that show our approach. Client projects will be added with permission."
-      :breadcrumbs="[{ name: 'Our Work', path: '/work/' }]"
-    />
-    <section class="bg-paper-100 pb-[var(--section-y)]">
-      <div class="container-x">
-        <div class="flex gap-2 overflow-x-auto border-y border-paper-300 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter work by category">
-          <button type="button" class="shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors" :class="active === 'all' ? 'bg-ink-900 text-paper-100' : 'shadow-[inset_0_0_0_1px_var(--color-paper-300)] hover:shadow-[inset_0_0_0_1px_var(--color-ink-900)]'" :aria-pressed="active === 'all'" @click="active = 'all'">
-            All <span class="ml-1 opacity-60">{{ workItems.length }}</span>
-          </button>
-          <button
-            v-for="c in cats" :key="c" type="button" :disabled="!countFor(c)"
-            class="shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:opacity-40"
-            :class="active === c ? 'bg-ink-900 text-paper-100' : 'shadow-[inset_0_0_0_1px_var(--color-paper-300)] hover:shadow-[inset_0_0_0_1px_var(--color-ink-900)]'"
-            :aria-pressed="active === c" @click="active = c"
-          >
-            {{ workCategoryLabel[c] }} <span class="ml-1 opacity-60">{{ countFor(c) }}</span>
-          </button>
-        </div>
-        <h2 class="sr-only">Projects</h2>
-        <p class="sr-only" aria-live="polite">{{ list.length }} projects shown</p>
-        <TransitionGroup tag="div" class="mt-14 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3" move-class="transition-transform duration-700 ease-(--ease-out-expo)" enter-active-class="transition duration-700 ease-(--ease-out-expo)" enter-from-class="opacity-0 translate-y-6" leave-active-class="hidden">
-          <BlocksWorkCard v-for="(w, i) in list" :key="w.slug" :item="w" :index="i" :class="i % 3 === 1 && 'lg:mt-20'" />
-        </TransitionGroup>
+    <BlocksPageHead title="Creative that|earns the *click.*" kicker="Work" intro="Every image, module and store we design starts from search data and buyer questions. The projects below are demo concepts that show our approach; client work will be added with permission." :crumbs="[{ name: 'Work', path: '/work/' }]" />
+    <section data-stage="work" data-index="Projects" class="wrap pb-[var(--sy)]" aria-label="Projects">
+      <h2 class="sr-only">Projects</h2>
+      <div class="flex flex-wrap gap-x-6 gap-y-2 border-y border-rule py-4" role="group" aria-label="Filter by category">
+        <button type="button" class="text-sm font-medium transition-opacity" :class="active === 'all' ? 'underline decoration-2 underline-offset-8' : 'text-mute hover:text-ink'" :aria-pressed="active === 'all'" @click="active = 'all'">All <sup>{{ workItems.length }}</sup></button>
+        <button v-for="c in cats" :key="c" type="button" :disabled="!countFor(c)" class="text-sm font-medium transition-opacity disabled:opacity-40" :class="active === c ? 'underline decoration-2 underline-offset-8' : 'text-mute hover:text-ink'" :aria-pressed="active === c" @click="active = c">{{ workCategoryLabel[c] }} <sup>{{ countFor(c) }}</sup></button>
       </div>
+      <p class="sr-only" aria-live="polite">{{ list.length }} projects shown</p>
+      <TransitionGroup tag="div" class="mt-14 grid gap-x-6 gap-y-16 md:grid-cols-12" move-class="transition-transform duration-700 ease-(--ease-organic)" enter-active-class="transition duration-700" enter-from-class="opacity-0 translate-y-6" leave-active-class="hidden">
+        <WorkTile v-for="(w, i) in list" :key="w.slug" :item="w" :index="i" :class="spans[i % spans.length]" />
+      </TransitionGroup>
     </section>
-    <BlocksCtaBand title="Want creative that|*converts?*" text="Tell us which products need attention. We’ll review your current images and content and show you where conversion is being lost." />
+    <BlocksCtaGrow title="Want creative|that *converts?*" text="Tell us which products need attention. We’ll review your images and content and show you where conversion is being lost." />
   </div>
 </template>

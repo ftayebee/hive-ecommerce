@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concept C: Global Commerce Network</title>
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--field:#61CE70;--ink:#0D1510;--ink2:#16211A;--paper:#F3F1EA;--route:#FFFFFF;--mute:#4B5A4F}
+*{box-sizing:border-box;margin:0}
+html{background:var(--field)}
+body{font-family:'General Sans',system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden;transition:background-color 1s,color 1s}
+body.night{background:var(--ink);color:var(--paper)}
+.mono{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
+canvas#gl{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block}
+main{position:relative;z-index:2}
+section{min-height:100vh;position:relative;padding:0 clamp(20px,4.5vw,64px)}
+/* departure board header */
+.board{position:fixed;top:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:auto 1fr auto;align-items:stretch;border-bottom:1px solid currentColor;background:inherit}
+body{background-color:var(--field)} .board{background:var(--field);transition:background-color 1s}
+body.night .board{background:var(--ink)}
+.board .logo{display:flex;align-items:center;gap:10px;padding:16px 22px;border-right:1px solid currentColor;font-weight:600;letter-spacing:-.02em}
+.board .logo svg{width:22px}
+.ticker{overflow:hidden;display:flex;align-items:center}
+.ticker ul{display:flex;gap:0;list-style:none;padding:0;animation:tick 40s linear infinite;white-space:nowrap}
+.ticker li{padding:0 26px;border-right:1px solid color-mix(in srgb,currentColor 25%,transparent);display:flex;gap:12px}
+.ticker li b{font-weight:500}
+@keyframes tick{to{transform:translateX(-50%)}}
+.board nav{display:flex;border-left:1px solid currentColor}
+.board nav a{display:flex;align-items:center;padding:0 18px;color:inherit;text-decoration:none;border-right:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+.board nav a.go{background:var(--ink);color:var(--field)}
+body.night .board nav a.go{background:var(--field);color:var(--ink)}
+/* hero */
+.hero{display:grid;grid-template-columns:1fr 1fr;align-items:end;padding-top:90px;padding-bottom:6vh}
+.hero h1{font-weight:600;font-size:clamp(3.2rem,8.6vw,10rem);line-height:.86;letter-spacing:-.05em}
+.hero .side{justify-self:end;max-width:34ch;display:flex;flex-direction:column;gap:22px}
+.hero .side p{font-size:1.1rem;line-height:1.5}
+.btn{display:inline-flex;align-items:center;justify-content:space-between;gap:20px;background:var(--ink);color:var(--field);padding:18px 22px;text-decoration:none;font-weight:500}
+.coords{position:absolute;left:clamp(20px,4.5vw,64px);top:110px;line-height:1.8}
+.split{display:block;overflow:hidden}.split>span{display:inline-block;transform:translateY(102%);animation:up 1.2s cubic-bezier(.2,.9,.2,1) forwards}
+.split:nth-child(2)>span{animation-delay:.1s}.split:nth-child(3)>span{animation-delay:.2s}
+@keyframes up{to{transform:none}}
+/* routes section */
+.routes{display:flex;flex-direction:column;justify-content:center;max-width:46%}
+.routes h2,.ops h2,.cta h2{font-weight:600;font-size:clamp(2.4rem,5.4vw,5.8rem);letter-spacing:-.045em;line-height:.92}
+.routes p{margin-top:24px;line-height:1.6;max-width:44ch}
+.legend{margin-top:34px;display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:10px 24px}
+.legend div{display:flex;justify-content:space-between;border-top:1px solid currentColor;padding-top:8px}
+/* floating interface cards */
+.cards{position:fixed;inset:0;z-index:3;pointer-events:none}
+.card{position:absolute;width:210px;background:var(--paper);color:var(--ink);padding:12px 14px;box-shadow:0 18px 40px -18px rgba(0,0,0,.45);transform:translate(-50%,-115%);transition:opacity .5s;font-size:12.5px;line-height:1.45}
+.card .mono{font-size:10px;color:var(--mute);display:flex;justify-content:space-between}
+.card b{display:block;font-weight:600;margin:4px 0 6px}
+.card .bar{height:4px;background:#DDE3DA;margin-top:8px}.card .bar i{display:block;height:100%;background:var(--field)}
+/* operations */
+.ops{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;text-align:right}
+.ops .grid{display:grid;grid-template-columns:repeat(5,1fr);margin-top:48px;border:1px solid currentColor;width:min(980px,100%);text-align:left}
+.ops .grid div{padding:22px 18px;border-right:1px solid color-mix(in srgb,currentColor 30%,transparent);min-height:190px;display:flex;flex-direction:column;justify-content:space-between}
+.ops .grid div:last-child{border-right:0}
+.ops .grid div{background:color-mix(in srgb,var(--ink) 88%,transparent)}
+.ops .grid h3{font-weight:500;font-size:1.3rem;letter-spacing:-.02em}
+.ops .grid p{font-size:.92rem;line-height:1.45;opacity:.75}
+.cta{display:flex;flex-direction:column;justify-content:center}
+.cta .btn{margin-top:40px;align-self:flex-start;background:var(--field);color:var(--ink);font-size:1.1rem;padding:22px 28px}
+.tag{position:fixed;left:22px;bottom:16px;z-index:5;opacity:.7}
+@media (max-width:760px){
+  .board{grid-template-columns:auto 1fr}.board nav a:not(.go){display:none}.board nav{grid-column:2;justify-self:end;border:0}.ticker{display:none}
+  .hero{grid-template-columns:1fr;align-content:end;gap:28px}.hero .side{justify-self:start}
+  .coords{top:84px}
+  .routes{max-width:100%;justify-content:flex-end;padding-bottom:12vh}
+  .ops{align-items:flex-start;text-align:left}.ops .grid{grid-template-columns:1fr}.ops .grid div{min-height:auto;gap:10px;border-right:0;border-bottom:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+  .card{width:170px}.tag{display:none}
+}
+@media (prefers-reduced-motion:reduce){.split>span{animation:none;transform:none}.ticker ul{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header class="board mono">
+  <div class="logo"><svg viewBox="0 0 30 30" fill="none"><path d="M15 2.5 26 8.8v12.4L15 27.5 4 21.2V8.8z" stroke="currentColor" stroke-width="2"/><path d="M15 9.5l4.8 2.75v5.5L15 20.5l-4.8-2.75v-5.5z" fill="currentColor"/></svg>Hive Ecommerce</div>
+  <div class="ticker"><ul id="tick"></ul></div>
+  <nav><a href="#s1">Routes</a><a href="#s2">Operations</a><a href="#s3" class="go">Free audit ↗</a></nav>
+</header>
+<div class="cards" id="cards"></div>
+<div class="tag mono">Concept C · Global Commerce Network · prototype</div>
+<main>
+  <section id="s0" class="hero">
+    <p class="coords mono" id="coords">Network · live<br>Rotation 000.0°</p>
+    <h1><span class="split"><span>Your brand,</span></span><span class="split"><span>on every</span></span><span class="split"><span>route to market.</span></span></h1>
+    <div class="side">
+      <p>Hive Ecommerce connects marketplace strategy, creative, technology and operations, so your products reach buyers in every market you choose.</p>
+      <a class="btn" href="#s3">Plan my expansion <span>→</span></a>
+    </div>
+  </section>
+  <section id="s1" class="routes">
+    <p class="mono" style="margin-bottom:18px">02 — Expansion routes</p>
+    <h2>One playbook. Many markets.</h2>
+    <p>Launch on Amazon US, then extend to Canada, the UK, Europe, the Middle East and Australia, with compliance, translation, listings and advertising handled as one route.</p>
+    <div class="legend mono"><div><span>Regions</span><span>06</span></div><div><span>Marketplaces</span><span>06</span></div><div><span>Teams</span><span>1</span></div><div><span>Plan</span><span>1</span></div></div>
+  </section>
+  <section id="s2" class="ops">
+    <p class="mono" style="margin-bottom:18px">03 — Operating system</p>
+    <h2>Discover. Strategize.<br>Execute. Optimize. Scale.</h2>
+    <div class="grid">
+      <div><span class="mono">01</span><h3>Discover</h3><p>Audit every account, market and margin.</p></div>
+      <div><span class="mono">02</span><h3>Strategize</h3><p>Prioritise markets, products and budgets.</p></div>
+      <div><span class="mono">03</span><h3>Execute</h3><p>Listings, ads, creative and logistics, live.</p></div>
+      <div><span class="mono">04</span><h3>Optimize</h3><p>Weekly loops on profit, rank and stock.</p></div>
+      <div><span class="mono">05</span><h3>Scale</h3><p>Open the next route.</p></div>
+    </div>
+  </section>
+  <section id="s3" class="cta">
+    <p class="mono" style="margin-bottom:18px">04 — Next departure</p>
+    <h2>Let’s build something<br>that grows.</h2>
+    <a class="btn" href="#">Request a free growth audit →</a>
+  </section>
+</main>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three'
+const mobile = innerWidth < 760
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true, alpha: true })
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 1.8))
+renderer.setSize(innerWidth, innerHeight)
+const scene = new THREE.Scene()
+const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 100)
+camera.position.set(0, 0, 11)
+const globe = new THREE.Group(); scene.add(globe)
+const R = 2.6
+
+// ticker (market clocks are real local times)
+const zones = [['New York', 'America/New_York', 'Amazon.com'], ['Toronto', 'America/Toronto', 'Amazon.ca'], ['London', 'Europe/London', 'Amazon.co.uk'], ['Berlin', 'Europe/Berlin', 'Amazon.de'], ['Dubai', 'Asia/Dubai', 'Amazon.ae'], ['Sydney', 'Australia/Sydney', 'Amazon.com.au'], ['Bentonville', 'America/Chicago', 'Walmart.com']]
+const tick = document.getElementById('tick')
+const renderTick = () => { const items = zones.map(([c, z, m]) => `<li><b>${m}</b><span>${c}</span><span>${new Date().toLocaleTimeString('en-GB', { timeZone: z, hour: '2-digit', minute: '2-digit' })}</span></li>`).join(''); tick.innerHTML = items + items }
+renderTick(); setInterval(renderTick, 30000)
+
+const ll = (lat, lon, r = R) => { const p = (90 - lat) * Math.PI / 180, t = (lon + 180) * Math.PI / 180; return new THREE.Vector3(-r * Math.sin(p) * Math.cos(t), r * Math.cos(p), r * Math.sin(p) * Math.sin(t)) }
+
+// land dots (hexagons) sampled from a public-domain land/water mask
+const dotMat = new THREE.MeshBasicMaterial({ color: 0x0d1510 })
+const hex = new THREE.CircleGeometry(1, 6)
+async function buildLand() {
+  const img = new Image(); img.crossOrigin = 'anonymous'
+  img.src = 'https://unpkg.com/three-globe@2.31.0/example/img/earth-water.png'
+  await img.decode()
+  const W = 360, H = 180, c = document.createElement('canvas'); c.width = W; c.height = H
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, W, H)
+  const d = g.getImageData(0, 0, W, H).data
+  let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128) dark++
+  const landIsDark = dark / (W * H) < 0.5
+  const isLand = (lat, lon) => { const x = Math.floor(((lon + 180) / 360) * W) % W, y = Math.min(H - 1, Math.floor(((90 - lat) / 180) * H)); const v = d[(y * W + x) * 4]; return landIsDark ? v < 128 : v >= 128 }
+  const step = mobile ? 2.3 : 1.35, pts = []
+  for (let lat = -58; lat <= 78; lat += step) {
+    const n = Math.max(1, Math.round(360 * Math.cos(lat * Math.PI / 180) / step))
+    for (let k = 0; k < n; k++) { const lon = -180 + (k / n) * 360; if (isLand(lat, lon)) pts.push([lat, lon]) }
+  }
+  const mesh = new THREE.InstancedMesh(hex, dotMat, pts.length)
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), z = new THREE.Vector3(0, 0, 1), s = new THREE.Vector3().setScalar(step * 0.0145 * R / 2.6)
+  pts.forEach(([la, lo], i) => { const p = ll(la, lo, R + 0.005); q.setFromUnitVectors(z, p.clone().normalize()); m.compose(p, q, s); mesh.setMatrixAt(i, m) })
+  globe.add(mesh)
+}
+buildLand().catch(() => { /* fallback: lat/lon grid only */ })
+// subtle sphere + graticule
+globe.add(new THREE.Mesh(new THREE.SphereGeometry(R * 0.995, 64, 64), new THREE.MeshBasicMaterial({ color: 0x61ce70, transparent: true, opacity: 0.0 })))
+const grat = new THREE.Group()
+for (let lat = -60; lat <= 60; lat += 30) { const pts = []; for (let lo = -180; lo <= 180; lo += 4) pts.push(ll(lat, lo, R + .01)); grat.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x0d1510, transparent: true, opacity: .18 }))) }
+for (let lo = -180; lo < 180; lo += 30) { const pts = []; for (let la = -90; la <= 90; la += 4) pts.push(ll(la, lo, R + .01)); grat.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x0d1510, transparent: true, opacity: .18 }))) }
+globe.add(grat)
+
+// markets + expansion routes
+const markets = [
+  { n: 'United States', m: 'Amazon.com · Walmart.com', lat: 39, lon: -98 },
+  { n: 'Canada', m: 'Amazon.ca', lat: 52, lon: -106 },
+  { n: 'United Kingdom', m: 'Amazon.co.uk', lat: 53, lon: -1.5 },
+  { n: 'Germany / EU', m: 'Amazon.de · Pan-EU', lat: 51, lon: 10 },
+  { n: 'UAE', m: 'Amazon.ae', lat: 24, lon: 54 },
+  { n: 'Australia', m: 'Amazon.com.au', lat: -25, lon: 134 },
+]
+const pinMat = new THREE.MeshBasicMaterial({ color: 0xffffff })
+markets.forEach(mk => {
+  mk.pos = ll(mk.lat, mk.lon, R + 0.02)
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.3, 6), pinMat)
+  pin.position.copy(ll(mk.lat, mk.lon, R + 0.15)); pin.lookAt(0, 0, 0); pin.rotateX(Math.PI / 2)
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(0.065, 6), pinMat); cap.position.copy(ll(mk.lat, mk.lon, R + 0.3)); cap.lookAt(ll(mk.lat, mk.lon, R + 2))
+  mk.top = cap; globe.add(pin, cap)
+})
+const routeMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { uTime: { value: 0 }, uA: { value: 1 }, uCol: { value: new THREE.Color(0xffffff) } },
+  vertexShader: `attribute float aT; varying float vT; void main(){ vT=aT; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform float uTime,uA; uniform vec3 uCol; varying float vT; void main(){ float d=fract(vT*3.-uTime*.35); float head=smoothstep(.0,.04,d)*smoothstep(.22,.04,d); gl_FragColor=vec4(uCol,(.28+head)*uA); }`,
+})
+const routes = []
+const pairs = [[0, 1], [0, 2], [2, 3], [3, 4], [4, 5], [0, 5], [2, 4]]
+pairs.forEach(([a, b]) => {
+  const A = markets[a].pos, B = markets[b].pos
+  const mid = A.clone().add(B).multiplyScalar(0.5); const h = 0.35 + A.distanceTo(B) * 0.32
+  mid.normalize().multiplyScalar(R + h)
+  const curve = new THREE.QuadraticBezierCurve3(A, mid, B), pts = curve.getPoints(90)
+  const g = new THREE.BufferGeometry().setFromPoints(pts); g.setAttribute('aT', new THREE.BufferAttribute(new Float32Array(pts.map((_, i) => i / 90)), 1))
+  globe.add(new THREE.Line(g, routeMat)); routes.push(curve)
+})
+// parcels travelling the routes
+const PC = mobile ? 10 : 22
+const parcels = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.07, 0.07), new THREE.MeshBasicMaterial({ color: 0x0d1510 }), PC)
+const ps = Array.from({ length: PC }, (_, i) => ({ r: i % routes.length, t: Math.random(), s: .06 + Math.random() * .06 }))
+globe.add(parcels)
+
+// floating marketplace interface cards (illustrative UI)
+const cardWrap = document.getElementById('cards')
+const cardData = [
+  [0, 'Amazon.com', 'Listing health', 'Catalog synced', 92],
+  [2, 'Amazon.co.uk', 'Localisation', 'UK listings live', 78],
+  [3, 'Amazon.de', 'Compliance', 'EPR · GPSR docs', 64],
+  [5, 'Amazon.com.au', 'Launch', 'Ads ramping', 48],
+]
+const cards = cardData.map(([i, mk, k, v, pct]) => {
+  const el = document.createElement('div'); el.className = 'card'
+  el.innerHTML = `<div class="mono"><span>${mk}</span><span>illustrative</span></div><b>${k}</b>${v}<div class="bar"><i style="width:${pct}%"></i></div>`
+  cardWrap.appendChild(el); return { el, mk: markets[i] }
+})
+
+// scroll states
+const S = [
+  { x: mobile ? 0 : 2.4, y: mobile ? 2.35 : -0.1, s: mobile ? .58 : .84, rotY: 1.9, rotX: .35, cards: 0, night: 0 },
+  { x: mobile ? 0 : 2.4, y: mobile ? 2.6 : 0, s: mobile ? .62 : 1.02, rotY: 1.2, rotX: .55, cards: 1, night: 1 },
+  { x: mobile ? 0 : -2.6, y: mobile ? 3.1 : .1, s: mobile ? .42 : .82, rotY: 3.6, rotX: .2, cards: 0, night: 1 },
+  { x: 0, y: mobile ? 2.4 : -2.3, s: mobile ? .7 : 1.6, rotY: 5, rotX: .5, cards: 0, night: 1 },
+]
+let target = 0, cur = 0
+const onScroll = () => { const max = document.documentElement.scrollHeight - innerHeight; target = (scrollY / Math.max(1, max)) * (S.length - 1) }
+addEventListener('scroll', onScroll, { passive: true }); onScroll()
+
+// drag to spin
+let drag = false, lx = 0, spin = 0, spinV = 0
+addEventListener('pointerdown', e => { if (e.target.closest('a,button')) return; drag = true; lx = e.clientX })
+addEventListener('pointerup', () => (drag = false))
+const mouse = new THREE.Vector2()
+addEventListener('pointermove', e => { mouse.set(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5); if (drag) { spinV = (e.clientX - lx) * 0.004; lx = e.clientX } })
+
+const lerp = (a, b, t) => a + (b - a) * t, clock = new THREE.Clock(), tmp = new THREE.Vector3(), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion()
+const ink = new THREE.Color(0x0d1510), field = new THREE.Color(0x61ce70), white = new THREE.Color(0xffffff)
+const coords = document.getElementById('coords')
+function frame() {
+  const t = clock.getElapsedTime()
+  cur += (target - cur) * (reduced ? 1 : 0.06)
+  const i = Math.min(S.length - 2, Math.floor(cur)), f = cur - i, e = f * f * (3 - 2 * f), A = S[i], B = S[i + 1]
+  spin += spinV; spinV *= 0.94
+  globe.position.set(lerp(A.x, B.x, e), lerp(A.y, B.y, e), 0)
+  globe.scale.setScalar(lerp(A.s, B.s, e))
+  globe.rotation.set(lerp(A.rotX, B.rotX, e) + mouse.y * .15, lerp(A.rotY, B.rotY, e) + spin + (reduced ? 0 : t * .03), 0)
+  const night = lerp(A.night, B.night, e)
+  document.body.classList.toggle('night', night > .5)
+  dotMat.color.copy(ink).lerp(field, night)
+  grat.children.forEach(l => { l.material.color.copy(ink).lerp(field, night) })
+  routeMat.uniforms.uCol.value.copy(white).lerp(field, night * .2)
+  parcels.material.color.copy(ink).lerp(white, night)
+  routeMat.uniforms.uTime.value = t
+  ps.forEach((p, k) => { p.t += p.s * .016; if (p.t > 1) { p.t = 0; p.r = (p.r + 1) % routes.length }; routes[p.r].getPoint(p.t, tmp); m4.compose(tmp, qq.setFromEuler(new THREE.Euler(t, t * .6, 0)), new THREE.Vector3().setScalar(Math.sin(p.t * Math.PI))); parcels.setMatrixAt(k, m4) })
+  parcels.instanceMatrix.needsUpdate = true
+  const ca = lerp(A.cards, B.cards, e)
+  cards.forEach(c => {
+    tmp.copy(c.mk.top.position).applyMatrix4(globe.matrixWorld)
+    const facing = tmp.clone().sub(globe.position).normalize().dot(camera.position.clone().sub(tmp).normalize())
+    tmp.project(camera)
+    c.el.style.left = `${(tmp.x * .5 + .5) * innerWidth}px`; c.el.style.top = `${(-tmp.y * .5 + .5) * innerHeight}px`
+    c.el.style.opacity = String(Math.max(0, ca * Math.min(1, (facing + .15) * 3)))
+  })
+  coords.innerHTML = `Network · live<br>Rotation ${(((globe.rotation.y * 180 / Math.PI) % 360 + 360) % 360).toFixed(1).padStart(5, '0')}°`
+  renderer.render(scene, camera)
+  if (!reduced) requestAnimationFrame(frame)
+}
+frame()
+if (reduced) addEventListener('scroll', () => requestAnimationFrame(frame), { passive: true })
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight) })
+</script>
+</body>
+</html>

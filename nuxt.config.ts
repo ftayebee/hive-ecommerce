@@ -15,7 +15,6 @@ export default defineNuxtConfig({
 
   modules: [
     '@nuxt/content',
-    '@nuxt/fonts',
     '@nuxt/image',
     '@nuxtjs/sitemap',
     '@nuxtjs/robots',
@@ -35,15 +34,19 @@ export default defineNuxtConfig({
       charset: 'utf-8',
       viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       meta: [
-        { name: 'theme-color', content: '#111713' },
+        { name: 'theme-color', content: '#ECEBE3' },
         { name: 'format-detection', content: 'telephone=no' },
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'preload', href: '/fonts/cabinet-grotesk-800.woff2', as: 'font', type: 'font/woff2', crossorigin: '' },
+        { rel: 'preload', href: '/fonts/satoshi-400.woff2', as: 'font', type: 'font/woff2', crossorigin: '' },
+        { rel: 'preload', href: '/fonts/boska-400italic.woff2', as: 'font', type: 'font/woff2', crossorigin: '' },
       ],
     },
     pageTransition: { name: 'page', mode: 'out-in' },
+    layoutTransition: false,
   },
 
   site: {
@@ -70,15 +73,6 @@ export default defineNuxtConfig({
   content: {
     experimental: { sqliteConnector: 'native' },
     build: { markdown: { toc: { depth: 3 } } },
-  },
-
-  fonts: {
-    families: [
-      { name: 'Geist', provider: 'google', weights: [400, 500, 600] },
-      { name: 'Geist Mono', provider: 'google', weights: [400, 500] },
-      { name: 'Instrument Serif', provider: 'google', styles: ['italic'], weights: [400] },
-    ],
-    defaults: { fallbacks: { 'sans-serif': ['Arial'] } },
   },
 
   image: { format: ['avif', 'webp'] },
