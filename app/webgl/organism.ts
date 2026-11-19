@@ -107,13 +107,15 @@ export function createOrganism(detail: number) {
         float fres = pow(1. - max(dot(N,V),0.), 2.2);
         vec3 L = normalize(vec3(-.5,.7,.6));
         float light = max(dot(N, L),0.);
-        vec3 ink = vec3(.059,.071,.063), moss = vec3(.13,.2,.15), chloro = vec3(.38,.81,.44);
-        vec3 body = mix(ink, moss, light*.8);
-        body = mix(body, body*1.35 + vec3(.02,.04,.03), uInk);
-        vec3 col = body;
-        col += chloro * edge * (.35 + uGlow*.65) * (.45 + .55*smoothstep(-.2,.4,vD));
-        col += chloro * fres * (.5 + uInk*.35);
-        col += vec3(.92,.93,.88) * pow(max(dot(reflect(-L,N),V),0.),24.) * .3;
+        // light palette: pale sage body, green cell walls, soft green rim
+        vec3 shade = vec3(.52,.62,.54), lit = vec3(.87,.91,.85);
+        vec3 deep = vec3(.16,.47,.25), chloro = vec3(.38,.81,.44);
+        vec3 body = mix(shade, lit, smoothstep(0.,1., light*.85 + .2));
+        vec3 wall = mix(deep, chloro, clamp(uGlow*.45 + uInk*.6, 0., 1.));
+        vec3 col = mix(body, wall, clamp(edge * (.5 + uGlow*.3) * (.5 + .5*smoothstep(-.2,.4,vD)), 0., 1.));
+        col = mix(col, mix(vec3(.34,.6,.4), chloro, uInk), fres*.5);
+        col += vec3(1.) * pow(max(dot(reflect(-L,N),V),0.),24.) * .3;
+        col = min(col, vec3(1.));
         gl_FragColor = vec4(col, uAlpha);
       }`,
   })

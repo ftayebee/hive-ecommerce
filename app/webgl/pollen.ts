@@ -44,9 +44,9 @@ export function createPollen(count: number) {
       varying float vA; varying float vG;
       void main(){
         float d = length(gl_PointCoord-.5); if(d>.5) discard;
-        vec3 dark = mix(vec3(.06,.075,.065), vec3(.12,.42,.2), vG);
+        vec3 dark = mix(vec3(.5,.6,.52), vec3(.24,.58,.33), vG);
         vec3 light = mix(vec3(.66,.69,.65), vec3(.38,.81,.44), vG);
-        gl_FragColor = vec4(mix(dark, light, uInk), (1.-smoothstep(.3,.5,d))*vA*uAlpha);
+        gl_FragColor = vec4(mix(dark, light, uInk), (1.-smoothstep(.2,.5,d))*vA*uAlpha*.5);
       }`,
   })
   const points = new Points(geo, material)

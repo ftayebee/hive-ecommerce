@@ -23,14 +23,14 @@ Growth is a living system, not a list of tasks. Hive is the **organism** behind 
 | `paper` | `#F6F5EF` | Cards, form surfaces on ink | |
 | `ink` | `#0F1210` | Text, ink chapters | 15.8:1 on bone |
 | `ink-2` / `ink-3` | `#171C18` / `#232A25` | Surfaces on ink | |
-| `moss` | `#2A3A2F` | Organism body tone | |
+| `moss` | `#2A3A2F` | Dark surface tone | |
 | `chloro` | `#61CE70` | Signal: cell walls, CTAs on ink, accents | 9.5:1 on ink. **Never as text on bone** |
 | `deep` | `#1E6B33` | Green text and accents on bone | 5.5:1 on bone |
 | `mute` | `#5A5F59` | Secondary text on bone | 5.5:1 |
 | `mute-d` | `#A9AEA7` | Secondary text on ink | 8.4:1 |
 | `rule` / `rule-d` | `#CFCEC4` / `#2B332D` | Hairlines | |
 
-There's no blue, no gradients and no glassmorphism. Film grain at 6% gives a tactile, printed feel.
+There's no blue, no gradients and no glassmorphism. The background stays clean: no grain overlay, and only a sparse scatter of pollen. The organism body is a pale sage (lit `#DEE8D9`, shade `#859E8A`) with deep-green cell walls that glow chloro on ink.
 
 ## 3. Typography: two voices
 

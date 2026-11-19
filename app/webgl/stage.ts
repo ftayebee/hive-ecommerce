@@ -52,8 +52,8 @@ export class Stage {
     this.renderer.setClearColor(0x000000, 0)
     this.camera.position.set(0, 0, 9)
     this.organism = createOrganism(tier === 'high' ? 64 : tier === 'low' ? 40 : 32)
-    this.pollen = createPollen(tier === 'high' ? 2200 : tier === 'low' ? 1100 : 700)
-    this.pollen.uniforms.uSize.value = this.mobile ? 26 : 34
+    this.pollen = createPollen(tier === 'high' ? 320 : tier === 'low' ? 200 : 120)
+    this.pollen.uniforms.uSize.value = this.mobile ? 22 : 28
     this.globe = createGlobe({ mobile: this.mobile })
     this.scene.add(this.organism.mesh, this.pollen.points, this.globe.group)
     this.resize()
