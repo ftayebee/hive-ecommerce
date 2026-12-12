@@ -19,9 +19,14 @@ class SpamGuard
 
     public static function ip(Request $r): string
     {
-        $cf = trim((string) $r->headers->get('CF-Connecting-IP', ''));
+        if (config('hive.trust_cf_ip')) {
+            $cf = trim((string) $r->headers->get('CF-Connecting-IP', ''));
+            if ($cf !== '') {
+                return $cf;
+            }
+        }
 
-        return $cf !== '' ? $cf : (string) ($r->server->get('REMOTE_ADDR') ?: '0.0.0.0');
+        return (string) ($r->ip() ?: '0.0.0.0');
     }
 
     public static function ipHash(Request $r): string

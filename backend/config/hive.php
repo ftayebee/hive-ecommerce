@@ -12,6 +12,8 @@ return [
         'workflow' => env('HIVE_GITHUB_WORKFLOW', 'site-publish.yml'),
         'ref' => env('HIVE_GITHUB_REF', 'main'),
     ],
+    // Trust the CF-Connecting-IP header for the client IP (only when the API is behind Cloudflare).
+    'trust_cf_ip' => (bool) env('HIVE_TRUST_CF_IP', false),
     'turnstile' => [
         'site_key' => env('HIVE_TURNSTILE_SITE_KEY'),
         'secret' => env('HIVE_TURNSTILE_SECRET'),

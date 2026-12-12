@@ -5,6 +5,7 @@ use App\Models\Form;
 use App\Models\Submission;
 use App\Models\User;
 use Database\Seeders\FormSeeder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 
@@ -76,12 +77,50 @@ it('counts only valid submissions against the rate limit', function () {
     $this->postJson('/v1/forms/contact/submit', validContact())->assertOk();
 });
 
-it('uses CF-Connecting-IP to separate callers', function () {
+it('uses CF-Connecting-IP to separate callers when trusted', function () {
+    config(['hive.trust_cf_ip' => true]);
     foreach (range(1, 5) as $i) {
         $this->withHeader('CF-Connecting-IP', '1.1.1.1')->postJson('/v1/forms/contact/submit', validContact(['message' => "Message number $i about growth."]))->assertOk();
     }
     $this->withHeader('CF-Connecting-IP', '1.1.1.1')->postJson('/v1/forms/contact/submit', validContact(['message' => 'Another long message here.']))->assertStatus(429);
     $this->withHeader('CF-Connecting-IP', '2.2.2.2')->postJson('/v1/forms/contact/submit', validContact(['message' => 'Another long message here.']))->assertOk();
+});
+
+it('ignores a spoofed CF-Connecting-IP when not trusted', function () {
+    config(['hive.trust_cf_ip' => false]);
+    foreach (range(1, 5) as $i) {
+        $this->withHeader('CF-Connecting-IP', "9.9.9.$i")->postJson('/v1/forms/contact/submit', validContact(['message' => "Message number $i about growth."]))->assertOk();
+    }
+    $this->withHeader('CF-Connecting-IP', '8.8.8.8')->postJson('/v1/forms/contact/submit', validContact(['message' => 'Another long message here.']))->assertStatus(429);
+});
+
+it('a duplicate does not consume a rate limit slot', function () {
+    foreach (range(1, 4) as $i) {
+        $this->postJson('/v1/forms/contact/submit', validContact(['message' => "Message number $i about growth."]))->assertOk();
+    }
+    foreach (range(1, 5) as $i) {
+        $this->postJson('/v1/forms/contact/submit', validContact(['message' => 'Message number 1 about growth.']))->assertOk();
+    }
+    $this->postJson('/v1/forms/contact/submit', validContact(['message' => 'Message number 5 about growth.']))->assertOk();
+    expect(Submission::count())->toBe(5);
+});
+
+it('an identical submission in flight (lock held) is stored only once', function () {
+    Event::fake([SubmissionReceived::class]);
+    $payload = validContact();
+    $stored = ['company' => 'Analytical Co', 'consent' => true, 'email' => 'ada@example.com',
+        'message' => $payload['message'], 'name' => 'Ada Lovelace'];
+    ksort($stored);
+    $ipHash = hash('sha256', '127.0.0.1'.config('app.key'));
+    $hash = hash('sha256', 'contact'.$ipHash.json_encode($stored, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+    $lock = Cache::lock('submit:'.$hash, 10);
+    expect($lock->get())->toBeTrue();
+    $this->postJson('/v1/forms/contact/submit', $payload)->assertOk()->assertJson(['ok' => true]);
+    $lock->release();
+
+    expect(Submission::count())->toBe(0);
+    Event::assertNotDispatched(SubmissionReceived::class);
 });
 
 it('more than three links in a textarea is rejected', function () {
