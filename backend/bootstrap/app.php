@@ -20,6 +20,13 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->replace(\Illuminate\Http\Middleware\TrustProxies::class, TrustProxiesFromConfig::class);
         $middleware->statefulApi();
+        // During a backend deploy (artisan down) visitors' leads, the site build's export
+        // and its status callback must still get through.
+        $middleware->preventRequestsDuringMaintenance(except: [
+            'v1/forms/*/submit',
+            'v1/export',
+            'v1/deployments/*/status',
+        ]);
         $middleware->alias([
             'two-factor' => EnsureTwoFactor::class,
             'role' => EnsureRole::class,
