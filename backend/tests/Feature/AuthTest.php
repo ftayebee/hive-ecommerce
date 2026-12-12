@@ -3,8 +3,10 @@
 use App\Events\NewDeviceLogin;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
@@ -99,4 +101,26 @@ it('returns 401 account_deactivated on the next request after a user is deactiva
 
     $this->getJson('/v1/auth/me')->assertStatus(401)->assertJson(['message' => 'account_deactivated']);
     $this->getJson('/v1/_probe')->assertStatus(401);
+});
+
+it('a password reset ends every session and revokes every API token of that user', function () {
+    $user = User::factory()->create(['email' => 'ed@example.com']);
+    $other = User::factory()->create();
+    foreach ([['a', $user->id], ['b', $user->id], ['c', $other->id]] as [$id, $uid]) {
+        DB::table('sessions')->insert(['id' => $id, 'user_id' => $uid, 'payload' => 'x', 'last_activity' => time()]);
+    }
+    $user->createToken('one');
+    $other->createToken('two');
+    $token = Password::createToken($user);
+
+    $this->postJson('/v1/auth/reset-password', [
+        'token' => $token, 'email' => 'ed@example.com',
+        'password' => 'a-new-long-password', 'password_confirmation' => 'a-new-long-password',
+    ])->assertOk();
+
+    $db = DB::table('sessions');
+    expect((clone $db)->where('user_id', $user->id)->count())->toBe(0)
+        ->and((clone $db)->where('user_id', $other->id)->count())->toBe(1)
+        ->and($user->tokens()->count())->toBe(0)
+        ->and($other->tokens()->count())->toBe(1);
 });
