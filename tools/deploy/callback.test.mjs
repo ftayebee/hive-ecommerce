@@ -82,3 +82,14 @@ test('exits non-zero when the API rejects the callback', async () => {
     assert.notEqual(r.code, 0)
   } finally { srv.close() }
 })
+
+test('a hung API times out instead of hanging the step', async () => {
+  const srv = createServer((req) => { req.resume() }) // never responds
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r))
+  try {
+    const t = Date.now()
+    const r = await run({ __args: ['running'], DEPLOYMENT_ID: '1', HIVE_API_URL: `http://127.0.0.1:${srv.address().port}`, DEPLOY_CALLBACK_SECRET: 'k', CALLBACK_TIMEOUT_MS: '200' })
+    assert.notEqual(r.code, 0)
+    assert.ok(Date.now() - t < 10000)
+  } finally { srv.closeAllConnections?.(); srv.close() }
+})

@@ -35,19 +35,23 @@ jobs:
           npm ci
           npm run generate
 
-      - name: Configure SSH
+      - id: ssh_setup
+        name: Configure SSH
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           echo "::add-mask::$SSH_HOST"
           echo "::add-mask::$SSH_USER"
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf "%s\n" "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          # Pinned host key from the SSH_KNOWN_HOSTS secret; no trust-on-first-use.
+          printf "%s\n" "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
           {
             echo "Host deploy-target"
             echo "  HostName $SSH_HOST"

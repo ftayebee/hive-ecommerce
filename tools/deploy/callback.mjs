@@ -40,6 +40,7 @@ for (let attempt = 1; attempt <= 3; attempt++) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Hive-Signature': `sha256=${signature}` },
       body: raw,
+      signal: AbortSignal.timeout(Number(env.CALLBACK_TIMEOUT_MS) || 15000),
     })
     if (res.ok) {
       console.log(`Callback "${status}" accepted`)

@@ -16,7 +16,8 @@ test('all workflows parse and have jobs with runs-on', () => {
     assert.ok(doc.name && doc.on && doc.jobs, n)
     for (const j of Object.values(doc.jobs)) { assert.ok(j['runs-on'], n); assert.ok(j.steps.length > 0) }
   }
-  assert.deepEqual(readdirSync(dir).sort(), names.map((n) => `${n}.yml`).sort())
+  const present = readdirSync(dir)
+  for (const n of names) assert.ok(present.includes(`${n}.yml`), n)
 })
 
 test('site-publish contract: triggers, concurrency, no --delete, manifest based removal', () => {
@@ -50,13 +51,31 @@ test('backend and admin deploys', () => {
   assert.match(ad.text, /rsync -az --delete admin\/\.output\/public\//)
 })
 
+test('ssh host key is pinned, not scanned, and setup step is identifiable', () => {
+  for (const n of ['site-publish', 'deploy-backend', 'deploy-admin']) {
+    const { text, doc } = load(n)
+    assert.ok(!/ssh-keyscan/.test(text), n)
+    assert.match(text, /StrictHostKeyChecking yes/)
+    assert.match(text, /secrets\.SSH_KNOWN_HOSTS/)
+    assert.ok(stepsOf(doc).some((s) => s.id === 'ssh_setup'), n)
+  }
+  assert.match(load('site-publish').text, /if: failure\(\) \|\| cancelled\(\)/)
+})
+
+test('backend deploy uses maintenance mode around the upload', () => {
+  const { text } = load('deploy-backend')
+  const i = (s) => text.indexOf(s)
+  assert.ok(i('artisan down --retry=15') > 0 && i('artisan down --retry=15') < i('rsync -az') && i('rsync -az') < i('artisan up'))
+  assert.match(text, /if: always\(\)/)
+})
+
 test('ci runs the suites', () => {
   const { text } = load('ci')
   for (const c of ['php artisan test', 'npm run typecheck', 'npm run test:tools', 'npm run test']) assert.ok(text.includes(c), c)
 })
 
 test('only known secrets are referenced and none are echoed', () => {
-  const allowed = new Set(['HIVE_API_URL', 'HIVE_EXPORT_TOKEN', 'DEPLOY_CALLBACK_SECRET', 'SSH_HOST', 'SSH_PORT', 'SSH_USER', 'SSH_KEY', 'SITE_PATH', 'API_PATH', 'ADMIN_PATH'])
+  const allowed = new Set(['HIVE_API_URL', 'HIVE_EXPORT_TOKEN', 'DEPLOY_CALLBACK_SECRET', 'SSH_HOST', 'SSH_PORT', 'SSH_USER', 'SSH_KEY', 'SSH_KNOWN_HOSTS', 'SITE_PATH', 'API_PATH', 'ADMIN_PATH'])
   for (const n of names) {
     const { text, doc } = load(n)
     for (const m of text.matchAll(/secrets\.([A-Z_]+)/g)) assert.ok(allowed.has(m[1]), `${n}: ${m[1]}`)

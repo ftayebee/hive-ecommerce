@@ -31,19 +31,23 @@ jobs:
         working-directory: backend
         run: composer install --no-dev -o --no-interaction --prefer-dist
 
-      - name: Configure SSH
+      - id: ssh_setup
+        name: Configure SSH
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           echo "::add-mask::$SSH_HOST"
           echo "::add-mask::$SSH_USER"
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf "%s\n" "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          # Pinned host key from the SSH_KNOWN_HOSTS secret; no trust-on-first-use.
+          printf "%s\n" "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
           {
             echo "Host deploy-target"
             echo "  HostName $SSH_HOST"
@@ -54,6 +58,14 @@ jobs:
             echo "  StrictHostKeyChecking yes"
           } > ~/.ssh/config
           chmod 600 ~/.ssh/config
+
+      - name: Enter maintenance mode
+        env:
+          API_PATH: ${{ secrets.API_PATH }}
+        run: |
+          Q=$(printf '%q' "$API_PATH")
+          # Tolerated to fail on the first deploy, when artisan is not on the server yet.
+          ssh deploy-target "cd $Q && php artisan down --retry=15" || echo "Could not enter maintenance mode, continuing"
 
       - name: Upload the API (keeps .env and storage/ on the server)
         env:
@@ -70,4 +82,12 @@ jobs:
           API_PATH: ${{ secrets.API_PATH }}
         run: |
           Q=$(printf '%q' "$API_PATH")
-          ssh deploy-target "cd $Q && php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan event:cache"
+          ssh deploy-target "cd $Q && php artisan optimize:clear && php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan event:cache"
+
+      - name: Leave maintenance mode
+        if: always()
+        env:
+          API_PATH: ${{ secrets.API_PATH }}
+        run: |
+          Q=$(printf '%q' "$API_PATH")
+          ssh deploy-target "cd $Q && php artisan up" || echo "Could not leave maintenance mode (nothing to undo on a first deploy)"
