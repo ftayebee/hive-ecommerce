@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- Static stand-in for the WebGL hive (reduced motion / no WebGL): a honeycomb fading out from the centre. -->
+  <defs>
+    <pattern id="hex" width="56" height="97" patternUnits="userSpaceOnUse" patternTransform="translate(800 520)">
+      <g fill="#0F1A14" stroke="#61CE70" stroke-opacity=".32" stroke-width="1.4">
+        <path d="M28 2 52 16v28L28 58 4 44V16Z"/>
+        <path d="M0 50.5 24 64.5v28L0 106.5-24 92.5v-28Z"/>
+        <path d="M56 50.5 80 64.5v28L56 106.5 32 92.5v-28Z"/>
+      </g>
+    </pattern>
+    <radialGradient id="fade" cx="50%" cy="58%" r="55%">
+      <stop offset="0" stop-color="#fff" stop-opacity="1"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="60%" r="38%">
+      <stop offset="0" stop-color="#61CE70" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#61CE70" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="m"><rect width="1600" height="1000" fill="url(#fade)"/></mask>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#hex)" mask="url(#m)"/>
+  <rect width="1600" height="1000" fill="url(#glow)"/>
+</svg>

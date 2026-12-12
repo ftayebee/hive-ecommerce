@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/* ═════════════════════════ Hive admin · "hx" product look ═════════════════════════
+   Same tokens as the site's home page (design/DESIGN-SYSTEM.md section 8): Inter,
+   navy / cream / slate / line, dark panel, leaf green text, chloro accents. */
+
+/* Inter (variable, SIL OFL 1.1) */
+@font-face { font-family: "Inter Variable"; src: url("/fonts/inter-var-latin.woff2") format("woff2-variations"); font-weight: 100 900; font-style: normal; font-display: swap; }
+
+@theme {
+  --color-navy: #13253A;
+  --color-cream: #F7F8F2;
+  --color-slate: #5B6560;
+  --color-line: #E3E6DD;
+  --color-panel: #0B1310;
+  --color-panel-2: #12211A;
+  --color-leaf: #23964A;
+  --color-chloro: #61CE70;
+  --color-chloro-2: #8BDE96;
+  --color-ink: #0F1210;
+  --color-mist: #A3ADA6;
+  --color-danger: #A3321F;
+  --color-amber: #B7791F;
+
+  --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+
+  --ease-organic: cubic-bezier(.16, 1, .3, 1);
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; background: var(--color-cream); }
+  body { color: #202522; font-family: var(--font-sans); font-size: .9375rem; line-height: 1.55; font-feature-settings: "cv11", "ss01"; }
+  ::selection { background: var(--color-chloro); color: var(--color-ink); }
+  img, svg, canvas { display: block; max-width: 100%; }
+  :focus-visible { outline: 2px solid var(--color-leaf); outline-offset: 2px; }
+  .dark :focus-visible { outline-color: var(--color-chloro); }
+  [hidden] { display: none !important; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@utility hx-h1 { font-weight: 640; letter-spacing: -.04em; line-height: 1.05; font-size: clamp(1.9rem, 3vw, 2.5rem); color: var(--color-navy); text-wrap: balance; }
+@utility hx-h2 { font-weight: 630; letter-spacing: -.03em; line-height: 1.1; font-size: 1.35rem; color: var(--color-navy); }
+@utility hx-eyebrow { display: inline-flex; align-items: center; gap: .6rem; font-size: .7rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--color-slate); }
+@utility hx-accent { background: linear-gradient(92deg, #1F8F45 0%, #3FB35F 55%, #6CC95A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@utility hx-card { background: #fff; border-radius: 1.25rem; box-shadow: 0 0 0 1px rgb(19 37 58 / .07), 0 1px 2px rgb(19 37 58 / .04), 0 18px 40px -24px rgb(19 37 58 / .22); }
+@utility hx-chip { display: inline-flex; align-items: center; gap: .45rem; border-radius: 999px; padding: .3rem .75rem; font-size: .8rem; font-weight: 550; background: #fff; box-shadow: 0 0 0 1px rgb(19 37 58 / .09); }
+
+/* Dark glass card used on the auth screens over the hive. */
+@utility hx-glass-dark { background: rgb(11 19 16 / .72); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); border-radius: 1.5rem; box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 30px 60px -30px rgb(0 0 0 / .8); }
+
+/* Form controls */
+@utility hx-input {
+  width: 100%; border-radius: .75rem; padding: .65rem .85rem; font-size: .95rem; background: #fff; color: var(--color-navy);
+  box-shadow: inset 0 0 0 1px var(--color-line); transition: box-shadow .15s ease;
+  &:focus { outline: none; box-shadow: inset 0 0 0 2px var(--color-leaf); }
+  &[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--color-danger); }
+}
+.dark .hx-input { background: rgb(255 255 255 / .05); color: #F4F7F2; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); }
+.dark .hx-input:focus { box-shadow: inset 0 0 0 2px var(--color-chloro); }
+.dark .hx-input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px #E26D5A; }
+
+@utility hx-label { display: block; font-size: .8rem; font-weight: 600; margin-bottom: .35rem; color: var(--color-navy); }
+.dark .hx-label { color: #DCE3DD; }
+
+@utility hx-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 999px; padding: .6rem 1.15rem;
+  font-weight: 600; font-size: .9rem; background: var(--color-chloro); color: var(--color-navy); transition: background .15s ease, opacity .15s ease;
+  &:hover { background: var(--color-chloro-2); }
+  &:disabled { opacity: .55; }
+}
+@utility hx-btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 999px; padding: .55rem 1.05rem;
+  font-weight: 550; font-size: .875rem; color: var(--color-navy); box-shadow: inset 0 0 0 1px var(--color-line); background: #fff;
+  &:hover { box-shadow: inset 0 0 0 1px var(--color-slate); }
+  &:disabled { opacity: .55; }
+}
+@utility hx-btn-danger {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 999px; padding: .55rem 1.05rem;
+  font-weight: 600; font-size: .875rem; color: #fff; background: var(--color-danger);
+  &:disabled { opacity: .55; }
+}
+
+@utility hx-alert { border-radius: .75rem; padding: .65rem .85rem; font-size: .875rem; background: rgb(163 50 31 / .08); color: var(--color-danger); box-shadow: inset 0 0 0 1px rgb(163 50 31 / .25); }
+.dark .hx-alert { background: rgb(226 109 90 / .12); color: #F2A596; box-shadow: inset 0 0 0 1px rgb(226 109 90 / .35); }
+@utility hx-note { border-radius: .75rem; padding: .65rem .85rem; font-size: .875rem; background: rgb(35 150 74 / .08); color: var(--color-leaf); box-shadow: inset 0 0 0 1px rgb(35 150 74 / .25); }
+.dark .hx-note { background: rgb(97 206 112 / .1); color: var(--color-chloro-2); box-shadow: inset 0 0 0 1px rgb(97 206 112 / .3); }
+
+/* Dark panel surface (sidebar, auth screen) with the site's soft top glow. */
+.hx-panel { background: radial-gradient(120% 70% at 50% 0%, var(--color-panel-2) 0%, var(--color-panel) 60%); color: #E9EEE9; }
+
+.hx-dot::before { content: ""; width: .45rem; height: .45rem; border-radius: 99px; background: currentColor; box-shadow: 0 0 0 3px color-mix(in oklab, currentColor 22%, transparent); }
+
+dialog.hx-dialog { border: 0; padding: 0; border-radius: 1.25rem; max-width: min(28rem, calc(100vw - 2rem)); box-shadow: 0 30px 60px -20px rgb(19 37 58 / .45); }
+dialog.hx-dialog::backdrop { background: rgb(11 19 16 / .55); backdrop-filter: blur(2px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
