@@ -132,3 +132,24 @@ it('seeds growth-audit revenue and ad spend options with exact en dashes', funct
     expect($fields['revenue']['options'])->toBe(['Pre-launch', 'Under $10k / month', '$10k – $50k / month', '$50k – $250k / month', '$250k – $1M / month', 'Over $1M / month', 'Prefer not to say']);
     expect($fields['adSpend']['options'])->toBe(['No ads yet', 'Under $2k / month', '$2k – $10k / month', '$10k – $50k / month', 'Over $50k / month', 'Not sure']);
 });
+
+it('editors cannot change notifyChannels; the stored draft value is kept', function () {
+    $form = Form::where('key', 'contact')->first();
+    $form->forceFill(['published_data' => array_merge($form->published_data, ['notifyChannels' => [5]])])->save();
+
+    // No draft yet: the editor's value is replaced with the published selection.
+    $this->actingAs($this->editor)->putJson('/v1/forms/contact/draft', ['config' => array_merge(formConfig('A'), ['notifyChannels' => [7, 8]])])->assertOk();
+    expect($form->fresh()->draft_data['notifyChannels'])->toBe([5]);
+
+    // An admin may change it.
+    $admin = User::factory()->create(['role' => 'admin', 'two_factor_secret' => 'JBSWY3DPEHPK3PXP', 'two_factor_confirmed_at' => now()]);
+    $this->withHeaders(['Origin' => 'https://admin.hiveecommerce.com'])->actingAs($admin)->withSession(['two_factor_passed' => true])
+        ->putJson('/v1/forms/contact/draft', ['config' => array_merge(formConfig('B'), ['notifyChannels' => [9]])])->assertOk();
+    expect($form->fresh()->draft_data['notifyChannels'])->toBe([9]);
+
+    // With a draft: the editor's save keeps the draft's value, while other changes apply.
+    $this->actingAs($this->editor)->withSession(['two_factor_passed' => false])
+        ->putJson('/v1/forms/contact/draft', ['config' => array_merge(formConfig('C'), ['notifyChannels' => []])])->assertOk();
+    $draft = $form->fresh()->draft_data;
+    expect($draft['notifyChannels'])->toBe([9])->and($draft['title'])->toBe('C');
+});

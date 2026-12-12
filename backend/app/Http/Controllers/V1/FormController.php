@@ -56,7 +56,12 @@ class FormController extends Controller
     {
         $request->validate(['config' => ['required', 'array']]);
 
-        $config = FormSchema::validate(array_merge($request->input('config'), ['key' => $form->key]));
+        $input = array_merge($request->input('config'), ['key' => $form->key]);
+        if (! $request->user()->isAdmin()) {
+            // Notification channels are admin-only: an editor's save keeps the stored selection.
+            $input['notifyChannels'] = array_values((array) ($form->editable()['notifyChannels'] ?? []));
+        }
+        $config = FormSchema::validate($input);
         $form->saveDraft($config, $request->user());
 
         return new FormResource($form->refresh());
