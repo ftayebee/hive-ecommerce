@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { editor, json, mockSignedIn, type Call } from './mockAdmin'
+import { admin, editor, json, mockSignedIn, type Call } from './mockAdmin'
 
 const fields = [
   { name: 'name', type: 'text', label: 'Name', required: true, visible: true, width: 'half', step: 1, max: 120 },
@@ -15,13 +15,20 @@ const contact = {
 }
 
 /** In-memory forms API: PUT /draft stores the draft, POST /publish moves it to published. */
-async function mockForms(page: Page, opts: { draftError?: unknown; rebuildFails?: boolean; neverPublished?: boolean } = {}) {
+async function mockForms(page: Page, opts: { draftError?: unknown; rebuildFails?: boolean; neverPublished?: boolean; asAdmin?: boolean } = {}) {
   let published: any = opts.neverPublished ? null : structuredClone(contact)
   let draft: any = opts.neverPublished ? structuredClone(contact) : null
   let publishedAt = '2026-12-01T10:00:00Z'
   const resource = () => ({ key: 'contact', builtIn: !opts.neverPublished, published, draft, publishedVersion: published ? 3 : 0, publishedAt: published ? publishedAt : null, revisions: [{ id: 7, version: 2, createdAt: '2026-11-20T10:00:00Z', user: 'Ada Min' }] })
 
-  const calls = await mockSignedIn(page, editor, (c: Call, route) => {
+  const calls = await mockSignedIn(page, opts.asAdmin ? admin : editor, (c: Call, route) => {
+    // Same envelope as NotificationChannelController::index.
+    if (c.path === '/v1/notification-channels' && c.method === 'GET') {
+      return { data: [
+        { id: 4, type: 'smtp', name: 'Team inbox', enabled: true, config: {}, events: ['submission.created'], forms: null, is_default_mailer: true, created_at: '2026-12-01T10:00:00Z' },
+        { id: 9, type: 'slack', name: 'Sales Slack', enabled: true, config: {}, events: ['submission.created'], forms: null, is_default_mailer: false, created_at: '2026-12-01T10:00:00Z' },
+      ] }
+    }
     if (c.path === '/v1/drafts') return draft ? [{ type: 'form', key: 'contact', title: draft.title, draftUpdatedAt: new Date().toISOString(), draftUpdatedBy: 'Ed Itor' }] : []
     if (c.path === '/v1/forms/contact' && c.method === 'GET') return resource()
     if (c.path === '/v1/forms/contact/draft' && c.method === 'PUT') {
@@ -226,4 +233,18 @@ test('a field added here is name-locked once published, also after a reload', as
   await page.reload()
   await page.getByTestId('field-row-phone').getByRole('button', { name: /^Edit / }).click()
   await expect(page.getByLabel('Name', { exact: true })).toBeDisabled()
+})
+
+test('admins see the notification channels from the API and can select one', async ({ page }) => {
+  const calls = await mockForms(page, { asAdmin: true })
+  await page.goto('/forms/contact')
+
+  await expect(page.getByLabel('Team inbox')).toBeVisible()
+  await expect(page.getByLabel('Sales Slack')).toBeVisible()
+  await expect(page.getByText('No notification channels yet.')).toHaveCount(0)
+
+  await page.getByLabel('Sales Slack').check()
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect.poll(() => puts(calls).length).toBe(1)
+  expect(puts(calls)[0]!.body.config.notifyChannels).toEqual([9])
 })

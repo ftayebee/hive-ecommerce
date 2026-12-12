@@ -115,7 +115,8 @@ const channels = ref<{ id: number; name: string; type: string; enabled: boolean 
 onMounted(async () => {
   if (!auth.isAdmin.value) return
   try {
-    channels.value = (await api<typeof channels.value>('/v1/notification-channels')).map(({ id, name, type, enabled }) => ({ id, name, type, enabled }))
+    // GET /v1/notification-channels answers { data: [...] }.
+    channels.value = (await api<{ data: typeof channels.value }>('/v1/notification-channels')).data.map(({ id, name, type, enabled }) => ({ id, name, type, enabled }))
   } catch { /* the list just stays empty */ }
 })
 function toggleChannel(id: number, on: boolean) {
