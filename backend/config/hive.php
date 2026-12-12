@@ -1,0 +1,19 @@
+<?php
+
+return [
+    'site_url' => env('HIVE_SITE_URL', 'https://hiveecommerce.com'),
+    'admin_url' => env('HIVE_ADMIN_URL', 'https://admin.hiveecommerce.com'),
+    'retention_months' => (int) env('HIVE_SUBMISSION_RETENTION_MONTHS', 24),
+    'export_token' => env('HIVE_EXPORT_TOKEN'),
+    'deploy_callback_secret' => env('HIVE_DEPLOY_CALLBACK_SECRET'),
+    'github' => [
+        'token' => env('HIVE_GITHUB_TOKEN'),
+        'repo' => env('HIVE_GITHUB_REPO', 'ftayebee/hive-ecommerce'),
+        'workflow' => env('HIVE_GITHUB_WORKFLOW', 'site-publish.yml'),
+        'ref' => env('HIVE_GITHUB_REF', 'main'),
+    ],
+    'turnstile' => [
+        'site_key' => env('HIVE_TURNSTILE_SITE_KEY'),
+        'secret' => env('HIVE_TURNSTILE_SECRET'),
+    ],
+];

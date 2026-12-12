@@ -10,6 +10,8 @@ const SITE_URL = process.env.NUXT_PUBLIC_SITE_URL || 'https://hiveecommerce.com'
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   devtools: { enabled: false },
+  // The Laravel API and the admin app live in this repo but are not part of the site build.
+  ignore: ['backend/**', 'admin/**'],
   // Set HIVE_DEBUG_HYDRATION=1 to get detailed hydration-mismatch logs in a production build.
   debug: process.env.HIVE_DEBUG_HYDRATION ? { hydration: true } : false,
 
