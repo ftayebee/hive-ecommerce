@@ -56,7 +56,10 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json($request->user()->toApiArray());
+        return response()->json($request->user()->toApiArray() + [
+            // Lets the admin send a pending-2FA session to /two-factor on reload, before any shell renders.
+            'twoFactorPassed' => session('two_factor_passed') === true,
+        ]);
     }
 
     public function forgotPassword(Request $request): JsonResponse

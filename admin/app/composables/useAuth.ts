@@ -7,6 +7,8 @@ export interface User {
   email: string
   role: 'admin' | 'editor'
   twoFactorEnabled: boolean
+  /** From /v1/auth/me only: this session has passed the TOTP step. */
+  twoFactorPassed?: boolean
 }
 
 export interface Auth {
@@ -50,7 +52,10 @@ export function useAuth(): Auth {
 
   async function fetchMe() {
     try {
-      user.value = await api<User>('/v1/auth/me', { authRedirect: false })
+      const me = await api<User>('/v1/auth/me', { authRedirect: false })
+      user.value = me
+      // After a reload the login response is gone: /me says whether this session still owes the code.
+      twoFactorPending.value = me.twoFactorEnabled && me.twoFactorPassed !== true
     } catch (err) {
       if (errorStatus(err) !== 401) throw err
       user.value = null

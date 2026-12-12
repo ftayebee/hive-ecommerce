@@ -20,11 +20,13 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "echarts": "^6.1.0",
     "nuxt": "^4.6.4",
     "tailwindcss": "^4.3.5",
     "three": "^0.187.0",
     "vue": "^3.5.45",
-    "vue-router": "^5.5.1"
+    "vue-router": "^5.5.1",
+    "vuedraggable": "^4.1.0"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

@@ -1,0 +1,146 @@
+import { expect, test, type Page } from '@playwright/test'
+import { editor, json, mockSignedIn, type Call } from './mockAdmin'
+
+const fields = [
+  { name: 'name', type: 'text', label: 'Name', required: true, visible: true, width: 'half', step: 1, max: 120 },
+  { name: 'email', type: 'email', label: 'Email', required: true, visible: true, width: 'half', step: 1, locked: true },
+  { name: 'company', type: 'text', label: 'Company or brand', required: false, visible: true, width: 'half', step: 1 },
+  { name: 'message', type: 'textarea', label: 'How can we help?', required: true, visible: true, width: 'full', step: 1, min: 10, max: 3000 },
+  { name: 'consent', type: 'checkbox', label: 'Consent', required: true, visible: true, width: 'full', step: 1, locked: true },
+]
+const contact = {
+  key: 'contact', title: 'Contact', submitLabel: 'Send message', successMessage: 'Thanks.',
+  steps: [{ title: 'Your message' }], fields,
+  notifyChannels: [], notifyEmails: [], autoReply: { enabled: false, subject: '', body: '' },
+}
+
+/** In-memory forms API: PUT /draft stores the draft, POST /publish moves it to published. */
+async function mockForms(page: Page, opts: { draftError?: unknown; rebuildFails?: boolean } = {}) {
+  let published: any = structuredClone(contact)
+  let draft: any = null
+  let publishedAt = '2026-12-01T10:00:00Z'
+  const resource = () => ({ key: 'contact', builtIn: true, published, draft, publishedVersion: 3, publishedAt, revisions: [{ id: 7, version: 2, createdAt: '2026-11-20T10:00:00Z', user: 'Ada Min' }] })
+
+  const calls = await mockSignedIn(page, editor, (c: Call, route) => {
+    if (c.path === '/v1/drafts') return draft ? [{ type: 'form', key: 'contact', title: draft.title, draftUpdatedAt: new Date().toISOString(), draftUpdatedBy: 'Ed Itor' }] : []
+    if (c.path === '/v1/forms/contact' && c.method === 'GET') return resource()
+    if (c.path === '/v1/forms/contact/draft' && c.method === 'PUT') {
+      if (opts.draftError) return json(route, 422, opts.draftError).then(() => 'handled')
+      draft = c.body.config
+      return resource()
+    }
+    if (c.path === '/v1/forms/contact/publish' && c.method === 'POST') {
+      if (!draft) return json(route, 422, { message: 'There is no draft to publish.' }).then(() => 'handled')
+      published = draft
+      draft = null
+      publishedAt = new Date().toISOString()
+      if (opts.rebuildFails) return { ...resource(), deployment: null, message: 'Published. The site rebuild could not be queued; it will retry automatically.' }
+      return { ...resource(), deployment: { id: 5, status: 'queued' } }
+    }
+    return undefined
+  })
+  return calls
+}
+
+const puts = (calls: Call[]) => calls.filter((c) => c.method === 'PUT' && c.path === '/v1/forms/contact/draft')
+
+test('add a Phone field and save the draft', async ({ page }) => {
+  const calls = await mockForms(page)
+  await page.goto('/forms/contact')
+  await expect(page.getByRole('heading', { name: 'Contact' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Add field' }).click()
+  await page.getByLabel('Label', { exact: true }).fill('Phone')
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('phone')
+  await page.getByLabel('Type', { exact: true }).selectOption('tel')
+
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByText(/Draft saved .* by Ed Itor/)).toBeVisible()
+
+  const body = puts(calls).at(-1)!.body
+  const phone = body.config.fields.find((f: any) => f.name === 'phone')
+  expect(phone).toMatchObject({ name: 'phone', type: 'tel', label: 'Phone', required: false, visible: true, step: 1 })
+})
+
+test('publish posts to /publish and the bar shows Published', async ({ page }) => {
+  const calls = await mockForms(page)
+  await page.goto('/forms/contact')
+  await page.getByLabel('Form title').fill('Contact us')
+  await page.getByRole('button', { name: 'Publish changes' }).click()
+
+  await expect(page.getByText('Published just now', { exact: true })).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('The site is rebuilding')
+  expect(puts(calls)).toHaveLength(1) // unsaved edits are saved as a draft first
+  expect(calls.some((c) => c.method === 'POST' && c.path === '/v1/forms/contact/publish')).toBe(true)
+  await expect(page.getByRole('button', { name: 'Publish changes' })).toBeDisabled()
+})
+
+test('drag company below message and the saved order matches', async ({ page }) => {
+  const calls = await mockForms(page)
+  await page.goto('/forms/contact')
+
+  const handle = page.getByRole('button', { name: 'Drag Company or brand' })
+  const target = page.getByTestId('field-row-message')
+  await expect(handle).toBeVisible()
+  const from = (await handle.boundingBox())!
+  const to = (await target.boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  for (let i = 1; i <= 12; i++) {
+    await page.mouse.move(from.x + from.width / 2, from.y + (to.y + to.height * 0.8 - from.y) * (i / 12))
+  }
+  await page.mouse.up()
+
+  await expect(page.getByTestId('field-list').getByTestId(/^field-row-/)).toHaveCount(5)
+  const order = await page.getByTestId(/^field-row-/).evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))
+  expect(order).toEqual(['field-row-name', 'field-row-email', 'field-row-message', 'field-row-company', 'field-row-consent'])
+
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByText(/Draft saved/)).toBeVisible()
+  expect(puts(calls).at(-1)!.body.config.fields.map((f: any) => f.name)).toEqual(['name', 'email', 'message', 'company', 'consent'])
+})
+
+test('move buttons reorder with the keyboard', async ({ page }) => {
+  const calls = await mockForms(page)
+  await page.goto('/forms/contact')
+  await page.getByRole('button', { name: 'Move Company or brand down' }).focus()
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByText(/Draft saved/)).toBeVisible()
+  expect(puts(calls).at(-1)!.body.config.fields.map((f: any) => f.name)).toEqual(['name', 'email', 'message', 'company', 'consent'])
+})
+
+test('locked fields cannot be hidden or deleted', async ({ page }) => {
+  await mockForms(page)
+  await page.goto('/forms/contact')
+  await expect(page.getByRole('checkbox', { name: 'Show Email' })).toBeDisabled()
+  await page.getByTestId('field-row-email').getByRole('button', { name: 'Edit Email' }).click()
+  await expect(page.getByRole('button', { name: 'Delete field' })).toBeDisabled()
+})
+
+test("the server's 422 is shown next to the field", async ({ page }) => {
+  await mockForms(page, { draftError: { message: 'The fields.0.label field is required.', errors: { 'fields.0.label': ['Label is too long.'] } } })
+  await page.goto('/forms/contact')
+  await page.getByLabel('Form title').fill('Contact 2')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByText('Label is too long.')).toBeVisible()
+})
+
+test('when the rebuild could not be queued, the API message is shown', async ({ page }) => {
+  await mockForms(page, { rebuildFails: true })
+  await page.goto('/forms/contact')
+  await page.getByLabel('Form title').fill('Contact us')
+  await page.getByRole('button', { name: 'Publish changes' }).click()
+  await expect(page.getByRole('status')).toHaveText('Published. The site rebuild could not be queued; it will retry automatically.')
+})
+
+test('leaving with unsaved changes asks first', async ({ page }) => {
+  await mockForms(page)
+  await page.goto('/forms/contact')
+  await page.getByLabel('Form title').fill('Changed')
+  let message = ''
+  page.once('dialog', (d) => { message = d.message(); return d.dismiss() })
+  await page.getByRole('link', { name: '← Forms' }).click()
+  await expect.poll(() => message).toBe('You have unsaved changes. Leave anyway?')
+  await expect(page).toHaveURL(/\/forms\/contact$/)
+})

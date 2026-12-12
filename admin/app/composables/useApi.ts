@@ -1,3 +1,5 @@
+import { safeRedirect } from '~/utils/redirect'
+
 /** useState key of the signed-in user: undefined = not loaded yet, null = signed out. */
 export const AUTH_USER_KEY = 'auth:user'
 
@@ -34,6 +36,14 @@ export function apiErrorMessage(err: unknown, fallback = 'Something went wrong. 
 export function fieldErrors(err: unknown): Record<string, string> {
   const errors = (err as HttpError | null)?.data?.errors ?? {}
   return Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, Array.isArray(v) ? v[0] ?? '' : v]))
+}
+
+/** Where a 401 sends the user: a deactivation notice, else back here after signing in again. */
+export function loginTarget(code?: string): string | { path: string; query: Record<string, string> } {
+  if (code === 'account_deactivated') return { path: '/login', query: { reason: 'deactivated' } }
+  const here = typeof window === 'undefined' ? '' : `${window.location.pathname}${window.location.search}`
+  const redirect = safeRedirect(here)
+  return redirect === '/' ? '/login' : { path: '/login', query: { redirect } }
 }
 
 export function readCookie(name: string): string | null {
@@ -74,7 +84,7 @@ export function useApi() {
     const status = errorStatus(err)
     if (status === 401) {
       user.value = null
-      if (authRedirect) await navigateTo('/login')
+      if (authRedirect) await navigateTo(loginTarget((err as HttpError).data?.message))
     } else if (status === 403 && authRedirect) {
       const code = (err as HttpError).data?.message
       if (code === 'two_factor_required') await navigateTo('/two-factor')

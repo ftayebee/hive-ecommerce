@@ -21,7 +21,7 @@ async function mockApi(page: Page, accounts: Record<string, [string, typeof edit
     const path = new URL(req.url()).pathname
     const body = req.postData() ? JSON.parse(req.postData()!) : {}
 
-    if (path === '/v1/auth/me') return me ? json(route, 200, me) : json(route, 401, { message: 'Unauthenticated.' })
+    if (path === '/v1/auth/me') return me ? json(route, 200, { ...me, twoFactorPassed: me.twoFactorEnabled && !pending }) : json(route, 401, { message: 'Unauthenticated.' })
     if (path === '/v1/auth/login') {
       const acct = accounts[body.email]
       if (!acct || acct[0] !== body.password) {
@@ -86,4 +86,18 @@ test('an unauthenticated visit to a protected page redirects to /login', async (
   await mockApi(page, {})
   await page.goto('/account')
   await expect(page).toHaveURL(/\/login(\?|$)/)
+})
+
+test('reloading while 2FA is pending goes straight to /two-factor', async ({ page }) => {
+  await mockApi(page, { 'ada@example.com': ['correct-horse-battery', admin] })
+  await signIn(page, 'ada@example.com', 'correct-horse-battery')
+  await expect(page).toHaveURL(/\/two-factor$/)
+
+  const protectedCalls: string[] = []
+  page.on('request', (r) => { if (/\/v1\/(dashboard|drafts|deployments)/.test(r.url())) protectedCalls.push(r.url()) })
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/two-factor$/)
+  await expect(page.getByLabel('Authentication code')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0)
+  expect(protectedCalls).toEqual([])
 })

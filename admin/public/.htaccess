@@ -24,5 +24,7 @@ DirectorySlash Off
   # SPA fallback: anything that is not a real file serves index.html (the router takes it from there).
   RewriteCond %{REQUEST_FILENAME} -f
   RewriteRule ^ - [L]
+  # A missing hashed chunk (stale tab after a deploy) must 404, not get index.html as "JavaScript".
+  RewriteCond %{REQUEST_URI} !^/_nuxt/
   RewriteRule ^ /index.html [L]
 </IfModule>

@@ -63,6 +63,23 @@ describe('useAuth', () => {
     expect(ok.navigateTo).not.toHaveBeenCalled()
   })
 
+  it('fetchMe marks 2FA pending when enabled but not passed this session', async () => {
+    stubNuxt(() => ({ ...admin, twoFactorPassed: false }))
+    let auth = useAuth()
+    await auth.fetchMe()
+    expect(auth.twoFactorPending.value).toBe(true)
+
+    stubNuxt(() => ({ ...admin, twoFactorPassed: true }))
+    auth = useAuth()
+    await auth.fetchMe()
+    expect(auth.twoFactorPending.value).toBe(false)
+
+    stubNuxt(() => ({ ...editor, twoFactorPassed: false }))
+    auth = useAuth()
+    await auth.fetchMe()
+    expect(auth.twoFactorPending.value).toBe(false)
+  })
+
   it('logout posts to /v1/auth/logout, clears the user and goes to /login', async () => {
     const { fetchMock, navigateTo } = stubNuxt((url) => (url.endsWith('/login') ? { user: editor, twoFactorRequired: false } : { ok: true }))
     const auth = useAuth()

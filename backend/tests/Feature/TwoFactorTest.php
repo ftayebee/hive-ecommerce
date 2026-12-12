@@ -114,3 +114,14 @@ it('regenerates the session id when 2FA passes', function () {
     expect($after)->not->toBe($before);
     $this->getJson('/v1/_probe')->assertOk();
 });
+
+it('reports twoFactorPassed on /v1/auth/me: false while pending, true after the code', function () {
+    $secret = (new Google2FA)->generateSecretKey();
+    $user = User::factory()->create(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now()]);
+
+    carryCookies($this, $this->postJson('/v1/auth/login', ['email' => $user->email, 'password' => 'password']))->assertOk();
+    $this->getJson('/v1/auth/me')->assertOk()->assertJson(['twoFactorEnabled' => true, 'twoFactorPassed' => false]);
+
+    carryCookies($this, $this->postJson('/v1/auth/two-factor', ['code' => (new Google2FA)->getCurrentOtp($secret)]))->assertOk();
+    $this->getJson('/v1/auth/me')->assertOk()->assertJson(['twoFactorEnabled' => true, 'twoFactorPassed' => true]);
+});

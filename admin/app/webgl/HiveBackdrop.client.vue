@@ -128,6 +128,8 @@ async function start(el: HTMLDivElement) {
     document.removeEventListener('visibilitychange', onVisibility)
     canvas.removeEventListener('webglcontextlost', onLost)
     hive.dispose()
+    // Release the GPU context now rather than whenever GC gets to it (browsers cap live contexts).
+    renderer.forceContextLoss()
     renderer.dispose()
     canvas.remove()
   }

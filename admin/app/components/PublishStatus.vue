@@ -35,6 +35,8 @@ async function refresh() {
 }
 
 onMounted(refresh)
+// Pages that start a publish (form editor) bump this so the pill updates right away.
+watch(usePublishNudge(), () => refresh())
 onBeforeUnmount(() => {
   stopped = true
   clearTimeout(timer)

@@ -13,6 +13,7 @@ const busy = ref(false)
 const notice = computed(() =>
   route.query.reset ? 'Your password is set. Sign in with it now.' : '',
 )
+const deactivated = computed(() => route.query.reason === 'deactivated')
 
 async function submit() {
   if (busy.value) return
@@ -36,6 +37,9 @@ async function submit() {
     <p class="hx-eyebrow !text-mist">Back office</p>
     <h1 class="hx-h1 mt-2 !text-[#F4F7F2]">Sign in</h1>
     <p v-if="notice" class="hx-note mt-5">{{ notice }}</p>
+    <p v-if="deactivated" role="status" class="hx-alert mt-5">
+      Your account has been deactivated. Ask an administrator if you need access again.
+    </p>
     <form class="mt-6 space-y-4" novalidate @submit.prevent="submit">
       <div>
         <label for="email" class="hx-label">Email</label>

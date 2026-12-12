@@ -80,3 +80,44 @@ test.describe('hive backdrop with reduced motion', () => {
     await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
   })
 })
+
+test('a deactivated account mid-session lands on /login with a visible notice', async ({ page }) => {
+  let deactivated = false
+  await page.route('**/sanctum/csrf-cookie', (r) => r.fulfill({ status: 204 }))
+  await page.route('**/v1/**', (r) => {
+    const path = new URL(r.request().url()).pathname
+    if (deactivated) return json(r, 401, { message: path === '/v1/auth/me' ? 'Unauthenticated.' : 'account_deactivated' })
+    if (path === '/v1/auth/me') return json(r, 200, { id: 2, name: 'Ed', email: 'ed@example.com', role: 'editor', twoFactorEnabled: false, twoFactorPassed: false })
+    if (path === '/v1/deployments/current') return json(r, 200, null)
+    if (path === '/v1/dashboard') return json(r, 200, { leads: { thisWeek: 0, lastWeek: 0, daily: [] }, latestSubmissions: [], pendingDrafts: 0, lastDeployment: null })
+    if (path === '/v1/drafts') return json(r, 200, [])
+    if (path === '/v1/forms') return json(r, 200, [])
+    return json(r, 404, {})
+  })
+  await page.goto('/')
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  deactivated = true
+  await page.getByRole('link', { name: 'Forms' }).click()
+  await expect(page).toHaveURL(/\/login\?reason=deactivated$/)
+  await expect(page.getByText('Your account has been deactivated.')).toBeVisible()
+})
+
+test('a 401 on a protected page keeps the path as ?redirect', async ({ page }) => {
+  let expired = false
+  await page.route('**/sanctum/csrf-cookie', (r) => r.fulfill({ status: 204 }))
+  await page.route('**/v1/**', (r) => {
+    const path = new URL(r.request().url()).pathname
+    if (expired) return json(r, 401, { message: 'Unauthenticated.' })
+    if (path === '/v1/auth/me') return json(r, 200, { id: 2, name: 'Ed', email: 'ed@example.com', role: 'editor', twoFactorEnabled: false, twoFactorPassed: false })
+    if (path === '/v1/deployments/current') return json(r, 200, null)
+    if (path === '/v1/forms') { expired = true; return json(r, 200, []) }
+    return json(r, 404, {})
+  })
+  await page.goto('/forms')
+  await expect(page.getByRole('heading', { name: 'Forms' })).toBeVisible()
+  await page.getByRole('button', { name: 'New form' }).click()
+  await page.getByLabel('Form title').fill('Webinar')
+  await page.getByLabel('Key').fill('webinar')
+  await page.getByRole('button', { name: 'Create form' }).click()
+  await expect(page).toHaveURL(/\/login\?redirect=(%2F|\/)forms$/)
+})

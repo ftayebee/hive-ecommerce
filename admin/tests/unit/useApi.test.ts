@@ -81,6 +81,24 @@ describe('useApi', () => {
     expect(states[AUTH_USER_KEY]!.value).toBeNull()
   })
 
+  it('on 401 keeps the current in-app path as ?redirect', async () => {
+    document.cookie = 'XSRF-TOKEN=t; path=/'
+    window.history.pushState({}, '', '/submissions?status=new')
+    const { navigateTo } = stubNuxt(() => { throw httpError(401, { message: 'Unauthenticated.' }) })
+    await expect(useApi().api('/v1/submissions')).rejects.toMatchObject({ status: 401 })
+    expect(navigateTo).toHaveBeenCalledWith({ path: '/login', query: { redirect: '/submissions?status=new' } })
+    window.history.pushState({}, '', '/')
+  })
+
+  it('on 401 account_deactivated goes to /login?reason=deactivated', async () => {
+    document.cookie = 'XSRF-TOKEN=t; path=/'
+    window.history.pushState({}, '', '/forms')
+    const { navigateTo } = stubNuxt(() => { throw httpError(401, { message: 'account_deactivated' }) })
+    await expect(useApi().api('/v1/forms')).rejects.toMatchObject({ status: 401 })
+    expect(navigateTo).toHaveBeenCalledWith({ path: '/login', query: { reason: 'deactivated' } })
+    window.history.pushState({}, '', '/')
+  })
+
   it('on 401 with authRedirect: false does not navigate', async () => {
     document.cookie = 'XSRF-TOKEN=t; path=/'
     const { navigateTo } = stubNuxt(() => { throw httpError(401) })

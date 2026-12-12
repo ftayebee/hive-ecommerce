@@ -97,3 +97,15 @@ dialog.hx-dialog::backdrop { background: rgb(11 19 16 / .55); backdrop-filter: b
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
+
+/* Right-hand drawer variant of the native dialog (revisions). */
+dialog.hx-drawer { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(26rem, 100vw); max-width: 100vw; border-radius: 1.25rem 0 0 1.25rem; }
+
+/* Status pills (submissions). */
+.hx-status { display: inline-flex; align-items: center; border-radius: 999px; padding: .12rem .6rem; font-size: .75rem; font-weight: 600; text-transform: capitalize; }
+.hx-status-new { background: rgb(97 206 112 / .18); color: #1B7A3B; }
+.hx-status-contacted { background: rgb(19 37 58 / .08); color: var(--color-navy); }
+.hx-status-qualified { background: rgb(183 121 31 / .14); color: #8A5A12; }
+.hx-status-closed { background: rgb(91 101 96 / .14); color: var(--color-slate); }
+.hx-status-spam { background: rgb(163 50 31 / .1); color: var(--color-danger); }
+
