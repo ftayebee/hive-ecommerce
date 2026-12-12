@@ -38,6 +38,14 @@ return [
             'report' => false,
         ],
 
+        // Database backups: private, outside the public web root.
+        'backups' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/backups'),
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

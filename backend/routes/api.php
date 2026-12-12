@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\V1\ActivityController;
 use App\Http\Controllers\V1\AuthController;
 use App\Http\Controllers\V1\DashboardController;
 use App\Http\Controllers\V1\DeploymentController;
@@ -8,9 +9,11 @@ use App\Http\Controllers\V1\ExportController;
 use App\Http\Controllers\V1\FormController;
 use App\Http\Controllers\V1\NotificationChannelController;
 use App\Http\Controllers\V1\PublishController;
+use App\Http\Controllers\V1\SessionController;
 use App\Http\Controllers\V1\SubmissionController;
 use App\Http\Controllers\V1\SubmitController;
 use App\Http\Controllers\V1\TwoFactorController;
+use App\Http\Controllers\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -57,6 +60,10 @@ Route::prefix('v1')->group(function () {
         Route::patch('/submissions/{submission}', [SubmissionController::class, 'update'])->whereNumber('submission');
         Route::delete('/submissions/{submission}', [SubmissionController::class, 'destroy'])->whereNumber('submission');
 
+        Route::get('/me/sessions', [SessionController::class, 'index']);
+        Route::delete('/me/sessions/{id}', [SessionController::class, 'destroy']);
+        Route::put('/me/password', [SessionController::class, 'password']);
+
         Route::get('/dashboard', DashboardController::class);
         Route::get('/drafts', DraftsController::class);
 
@@ -64,6 +71,12 @@ Route::prefix('v1')->group(function () {
         Route::get('/deployments/current', [DeploymentController::class, 'current']);
 
         Route::middleware('role:admin')->group(function () {
+            Route::get('/users', [UserController::class, 'index']);
+            Route::post('/users', [UserController::class, 'store']);
+            Route::patch('/users/{user}', [UserController::class, 'update'])->whereNumber('user');
+            Route::delete('/users/{user}', [UserController::class, 'destroy'])->whereNumber('user');
+            Route::get('/activity', ActivityController::class);
+
             Route::post('/publish', PublishController::class);
 
             Route::get('/notification-channels', [NotificationChannelController::class, 'index']);
