@@ -252,9 +252,9 @@
         "options": [
           "Pre-launch",
           "Under $10k / month",
-          "$10k \u00e2\u20ac\u201c $50k / month",
-          "$50k \u00e2\u20ac\u201c $250k / month",
-          "$250k \u00e2\u20ac\u201c $1M / month",
+          "$10k – $50k / month",
+          "$50k – $250k / month",
+          "$250k – $1M / month",
           "Over $1M / month",
           "Prefer not to say"
         ]
@@ -270,8 +270,8 @@
         "options": [
           "No ads yet",
           "Under $2k / month",
-          "$2k \u00e2\u20ac\u201c $10k / month",
-          "$10k \u00e2\u20ac\u201c $50k / month",
+          "$2k – $10k / month",
+          "$10k – $50k / month",
           "Over $50k / month",
           "Not sure"
         ]

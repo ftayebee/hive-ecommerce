@@ -120,3 +120,9 @@ it('seeds growth-audit redirect and the service-inquiry store field', function (
     expect($fields->pluck('name')->all())->toBe(['name', 'email', 'store', 'message', 'consent']);
     expect($fields->firstWhere('name', 'store'))->toMatchArray(['label' => 'Store URL or brand', 'required' => false, 'width' => 'full', 'max' => 300]);
 });
+
+it('seeds growth-audit revenue and ad spend options with exact en dashes', function () {
+    $fields = collect(Form::where('key', 'growth-audit')->first()->published_data['fields'])->keyBy('name');
+    expect($fields['revenue']['options'])->toBe(['Pre-launch', 'Under $10k / month', '$10k – $50k / month', '$50k – $250k / month', '$250k – $1M / month', 'Over $1M / month', 'Prefer not to say']);
+    expect($fields['adSpend']['options'])->toBe(['No ads yet', 'Under $2k / month', '$2k – $10k / month', '$10k – $50k / month', 'Over $50k / month', 'Not sure']);
+});
