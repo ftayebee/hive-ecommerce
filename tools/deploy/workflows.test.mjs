@@ -1,0 +1,69 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parse } from 'yaml'
+
+const dir = join(dirname(fileURLToPath(import.meta.url)), '../../.github/workflows')
+const names = ['ci', 'site-publish', 'deploy-backend', 'deploy-admin']
+const load = (n) => ({ text: readFileSync(join(dir, `${n}.yml`), 'utf8'), doc: parse(readFileSync(join(dir, `${n}.yml`), 'utf8')) })
+const stepsOf = (doc) => Object.values(doc.jobs).flatMap((j) => j.steps)
+
+test('all workflows parse and have jobs with runs-on', () => {
+  for (const n of names) {
+    const { doc } = load(n)
+    assert.ok(doc.name && doc.on && doc.jobs, n)
+    for (const j of Object.values(doc.jobs)) { assert.ok(j['runs-on'], n); assert.ok(j.steps.length > 0) }
+  }
+  assert.deepEqual(readdirSync(dir).sort(), names.map((n) => `${n}.yml`).sort())
+})
+
+test('site-publish contract: triggers, concurrency, no --delete, manifest based removal', () => {
+  const { text, doc } = load('site-publish')
+  assert.equal(doc.on.workflow_dispatch.inputs.deployment_id.type, 'string')
+  assert.equal(doc.on.workflow_dispatch.inputs.deployment_id.required, false)
+  assert.deepEqual(doc.on.push['paths-ignore'], ['backend/**', 'admin/**', 'docs/**'])
+  assert.equal(doc.concurrency.group, 'site-publish')
+  assert.equal(doc.concurrency['cancel-in-progress'], false)
+  assert.ok(!/--delete/.test(text), 'site rsync must never use --delete')
+  assert.match(text, /rsync -az \.output\/public\//)
+  assert.match(text, /\.deploy-manifest\.json/)
+  assert.match(text, /xargs -r/)
+  assert.match(text, /callback\.mjs running/)
+  assert.match(text, /callback\.mjs success/)
+  assert.match(text, /callback\.mjs failed/)
+  const order = ['callback.mjs running', 'npm run generate', 'manifest.mjs build', 'rsync -az .output', 'xargs -r', 'callback.mjs success']
+  const idx = order.map((s) => text.indexOf(s))
+  assert.ok(idx.every((i) => i >= 0) && [...idx].sort((a, b) => a - b).join() === idx.join(), 'steps out of order')
+})
+
+test('backend and admin deploys', () => {
+  const be = load('deploy-backend')
+  assert.deepEqual(be.doc.on.push.branches, ['main'])
+  assert.match(be.text, /composer install --no-dev -o/)
+  for (const ex of ["'/.env'", "'/storage/'", "'/tests/'"]) assert.ok(be.text.includes(ex), ex)
+  assert.match(be.text, /migrate --force && php artisan config:cache && php artisan route:cache && php artisan event:cache/)
+  assert.ok(!/rsync[^\n]*--delete/.test(be.text))
+  const ad = load('deploy-admin')
+  assert.match(ad.text, /NUXT_PUBLIC_API_BASE: https:\/\/api\.hiveecommerce\.com/)
+  assert.match(ad.text, /rsync -az --delete admin\/\.output\/public\//)
+})
+
+test('ci runs the suites', () => {
+  const { text } = load('ci')
+  for (const c of ['php artisan test', 'npm run typecheck', 'npm run test:tools', 'npm run test']) assert.ok(text.includes(c), c)
+})
+
+test('only known secrets are referenced and none are echoed', () => {
+  const allowed = new Set(['HIVE_API_URL', 'HIVE_EXPORT_TOKEN', 'DEPLOY_CALLBACK_SECRET', 'SSH_HOST', 'SSH_PORT', 'SSH_USER', 'SSH_KEY', 'SITE_PATH', 'API_PATH', 'ADMIN_PATH'])
+  for (const n of names) {
+    const { text, doc } = load(n)
+    for (const m of text.matchAll(/secrets\.([A-Z_]+)/g)) assert.ok(allowed.has(m[1]), `${n}: ${m[1]}`)
+    for (const s of stepsOf(doc)) {
+      // Secrets only reach shell through env, never interpolated into the script body.
+      assert.ok(!/\$\{\{\s*secrets\./.test(s.run ?? ''), `${n}: secret interpolated in run`)
+      assert.ok(!/echo(?!\s+"::add-mask::)[^\n]*\$\{?(SSH_KEY|DEPLOY_CALLBACK_SECRET|HIVE_EXPORT_TOKEN)\b/.test(s.run ?? ''), `${n}: echoes a secret`)
+    }
+  }
+})

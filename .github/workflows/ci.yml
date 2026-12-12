@@ -1,0 +1,61 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: sqlite3, pdo_sqlite, mbstring, bcmath
+          tools: composer:v2
+      - run: composer install --no-interaction --prefer-dist
+      - run: php artisan test
+
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:tools
+
+  admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for the admin app
+        id: has_admin
+        working-directory: .
+        run: echo "present=$([ -f admin/package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.has_admin.outputs.present == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - if: steps.has_admin.outputs.present == 'true'
+        run: npm ci
+      - if: steps.has_admin.outputs.present == 'true'
+        run: npm run test
