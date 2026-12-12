@@ -15,7 +15,7 @@ use Tests\TestCase;
 */
 
 pest()->extend(TestCase::class)
- // ->use(RefreshDatabase::class)
+    ->use(RefreshDatabase::class)
     ->in('Feature');
 
 /*
@@ -44,7 +44,19 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * The test client does not keep cookies between requests: carry the response's cookies
+ * (decrypted) into the next request so the real session is exercised.
+ */
+function carryCookies(mixed $test, mixed $response): mixed
 {
-    // ..
+    $test->withCredentials();
+    foreach ($response->headers->getCookies() as $cookie) {
+        if ($cookie->getName() === 'XSRF-TOKEN') {
+            continue;
+        }
+        $test->withCookie($cookie->getName(), $response->getCookie($cookie->getName())->getValue());
+    }
+
+    return $response;
 }
