@@ -95,3 +95,38 @@ it('scopes models with drafts', function () {
     $a->saveDraft(['x' => 1], $this->user);
     expect(DraftThing::withDrafts()->pluck('id')->all())->toBe([$a->id]);
 });
+
+it('does not double publish from a stale instance', function () {
+    $m = DraftThing::create(['published_data' => ['a' => 0]]);
+    $m->saveDraft(['a' => 'X'], $this->user);
+    $stale = DraftThing::find($m->id);
+    $before = $m->fresh()->published_version;
+
+    $m->publish($this->user);
+    $stale->publish($this->user);
+
+    $fresh = $m->fresh();
+    expect($fresh->published_version)->toBe($before + 1)
+        ->and($fresh->published_data)->toBe(['a' => 'X'])
+        ->and($fresh->revisions()->count())->toBe(1)
+        ->and($fresh->revisions()->first()->data)->toBe(['a' => 0])
+        ->and($stale->published_version)->toBe($before + 1)
+        ->and(ActivityLog::where('action', 'published')->count())->toBe(1);
+});
+
+it('does not discard a draft that a stale instance no longer sees as current', function () {
+    $m = DraftThing::create(['published_data' => ['a' => 0]]);
+    $m->saveDraft(['a' => 1], $this->user);
+    $stale = DraftThing::find($m->id);
+    $m->publish($this->user);
+    $stale->discardDraft($this->user);
+    expect($m->fresh()->published_data)->toBe(['a' => 1]);
+});
+
+it('rejects restoring a revision of another model', function () {
+    $a = DraftThing::create(['published_data' => ['a' => 1]]);
+    $b = DraftThing::create(['published_data' => ['b' => 1]]);
+    $b->saveDraft(['b' => 2], $this->user);
+    $b->publish($this->user);
+    $a->restoreRevision($b->revisions()->first(), $this->user);
+})->throws(Illuminate\Database\Eloquent\ModelNotFoundException::class);

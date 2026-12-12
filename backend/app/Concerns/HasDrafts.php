@@ -6,6 +6,7 @@ use App\Models\Revision;
 use App\Models\User;
 use App\Support\Activity;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\DB;
 
@@ -60,56 +61,87 @@ trait HasDrafts
 
     public function publish(User $by): void
     {
-        if (! $this->hasDraft()) {
-            return;
-        }
+        $published = DB::transaction(function () use ($by) {
+            $row = $this->lockedRow();
 
-        DB::transaction(function () use ($by) {
-            if ($this->published_data !== null) {
-                $this->revisions()->create([
-                    'version' => (int) $this->published_version,
-                    'data' => $this->published_data,
+            if (! $row->hasDraft()) {
+                return false;
+            }
+
+            if ($row->published_data !== null) {
+                $row->revisions()->create([
+                    'version' => (int) $row->published_version,
+                    'data' => $row->published_data,
                     'user_id' => $by->getKey(),
                 ]);
             }
 
-            $this->forceFill([
-                'published_data' => $this->draft_data,
-                'published_version' => (int) $this->published_version + 1,
+            $row->forceFill([
+                'published_data' => $row->draft_data,
+                'published_version' => (int) $row->published_version + 1,
                 'published_at' => now(),
                 'draft_data' => null,
                 'draft_updated_by' => null,
                 'draft_updated_at' => null,
             ])->save();
+
+            return true;
         });
 
-        Activity::log('published', $this, 'Published '.$this->draftLabel().' v'.$this->published_version, $by);
+        $this->refresh();
+
+        if ($published) {
+            Activity::log('published', $this, 'Published '.$this->draftLabel().' v'.$this->published_version, $by);
+        }
     }
 
     public function discardDraft(User $by): void
     {
-        if (! $this->hasDraft()) {
-            return;
+        $discarded = DB::transaction(function () {
+            $row = $this->lockedRow();
+
+            if (! $row->hasDraft()) {
+                return false;
+            }
+
+            $row->forceFill([
+                'draft_data' => null,
+                'draft_updated_by' => null,
+                'draft_updated_at' => null,
+            ])->save();
+
+            return true;
+        });
+
+        $this->refresh();
+
+        if ($discarded) {
+            Activity::log('draft_discarded', $this, 'Discarded draft of '.$this->draftLabel(), $by);
         }
-
-        $this->forceFill([
-            'draft_data' => null,
-            'draft_updated_by' => null,
-            'draft_updated_at' => null,
-        ])->save();
-
-        Activity::log('draft_discarded', $this, 'Discarded draft of '.$this->draftLabel(), $by);
     }
 
     public function restoreRevision(Revision $r, User $by): void
     {
-        $this->forceFill([
-            'draft_data' => $r->data,
-            'draft_updated_by' => $by->getKey(),
-            'draft_updated_at' => now(),
-        ])->save();
+        if ($r->revisionable_type !== $this->getMorphClass() || (string) $r->revisionable_id !== (string) $this->getKey()) {
+            throw (new ModelNotFoundException)->setModel(Revision::class, [$r->getKey()]);
+        }
+
+        DB::transaction(function () use ($r, $by) {
+            $this->lockedRow()->forceFill([
+                'draft_data' => $r->data,
+                'draft_updated_by' => $by->getKey(),
+                'draft_updated_at' => now(),
+            ])->save();
+        });
+
+        $this->refresh();
 
         Activity::log('revision_restored', $this, 'Restored v'.$r->version.' of '.$this->draftLabel().' into draft', $by);
+    }
+
+    protected function lockedRow(): static
+    {
+        return static::query()->whereKey($this->getKey())->lockForUpdate()->firstOrFail();
     }
 
     public function publishedConfigForVersion(int $version, int $lookback = 10): ?array
