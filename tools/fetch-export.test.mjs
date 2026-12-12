@@ -79,3 +79,28 @@ test('leaves the file untouched and exits 0 without env vars', async () => {
   assert.match(r.stdout, /Using committed site-export\.json/)
   assert.equal(readFileSync(out, 'utf8'), 'keep me')
 })
+
+test('in CI, exits 1 instead of falling back when the API url or token is missing', async () => {
+  for (const env of [
+    { GITHUB_ACTIONS: 'true' },
+    { GITHUB_ACTIONS: 'true', HIVE_API_URL: 'https://api.example.test' },
+    { GITHUB_ACTIONS: 'true', HIVE_EXPORT_TOKEN: 't' },
+    { DEPLOYMENT_ID: '42' },
+  ]) {
+    const out = tmpOut()
+    writeFileSync(out, 'keep me')
+    const r = await run(env, out)
+    assert.equal(r.code, 1, JSON.stringify(env))
+    assert.match(r.stderr, /HIVE_API_URL and HIVE_EXPORT_TOKEN/)
+    assert.doesNotMatch(r.stdout, /Using committed/)
+    assert.equal(readFileSync(out, 'utf8'), 'keep me')
+  }
+})
+
+test('outside CI (GITHUB_ACTIONS not "true", no DEPLOYMENT_ID) the local fallback still applies', async () => {
+  const out = tmpOut()
+  writeFileSync(out, 'keep me')
+  const r = await run({ GITHUB_ACTIONS: 'false', DEPLOYMENT_ID: '' }, out)
+  assert.equal(r.code, 0, r.stderr)
+  assert.match(r.stdout, /Using committed site-export\.json/)
+})

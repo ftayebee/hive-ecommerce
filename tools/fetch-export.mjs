@@ -1,5 +1,7 @@
 // Prebuild: pull the published site export from the API into app/data/generated/site-export.json.
-// Without HIVE_API_URL + HIVE_EXPORT_TOKEN the committed file is used. Writes UTF-8 without BOM.
+// Locally, without HIVE_API_URL + HIVE_EXPORT_TOKEN the committed file is used. In CI (GitHub Actions or a
+// deployment run) both are required, so a missing secret fails the build instead of shipping the seed.
+// Writes UTF-8 without BOM.
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,7 +13,10 @@ const token = process.env.HIVE_EXPORT_TOKEN
 
 const fail = (msg) => { console.error(`fetch-export: ${msg}`); process.exit(1) }
 
+const inCi = process.env.GITHUB_ACTIONS === 'true' || !!process.env.DEPLOYMENT_ID
+
 if (!base || !token) {
+  if (inCi) fail('HIVE_API_URL and HIVE_EXPORT_TOKEN must both be set in CI; refusing to build from the committed seed')
   console.log('Using committed site-export.json')
   process.exit(0)
 }

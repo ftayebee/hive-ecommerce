@@ -33,7 +33,7 @@ mv public_html public_html.bak
 ln -s laravel/public public_html
 ```
 
-Create the writable folders **before the first backend deploy** (the deploy's rsync excludes `/storage/`, and `optimize:clear` fails without these folders):
+Create the writable folders **before the first backend deploy** (the deploy's rsync excludes `/storage/`, and the cache-clearing commands, `view:clear` in particular, fail without these folders):
 
 ```bash
 cd ~/domains/api.hiveecommerce.com/laravel
@@ -249,7 +249,7 @@ npm install
 npm run dev                                       # http://localhost:3000
 ```
 
-`admin/.env.example` already points `NUXT_PUBLIC_API_BASE` at `http://localhost:8000`. For the site to read the local API, set `NUXT_PUBLIC_API_BASE=http://localhost:8000` and `HIVE_API_URL=http://localhost:8000` plus `HIVE_EXPORT_TOKEN` in the root `.env` (`tools/fetch-export.mjs` reads `HIVE_API_URL` and `HIVE_EXPORT_TOKEN` from the environment; without them it keeps the committed seed export).
+`admin/.env.example` already points `NUXT_PUBLIC_API_BASE` at `http://localhost:8000`. For the site to read the local API, set `NUXT_PUBLIC_API_BASE=http://localhost:8000` and `HIVE_API_URL=http://localhost:8000` plus `HIVE_EXPORT_TOKEN` in the root `.env` (`tools/fetch-export.mjs` reads `HIVE_API_URL` and `HIVE_EXPORT_TOKEN` from the environment; without them it keeps the committed seed export locally, while in GitHub Actions or a deployment run it fails the build).
 
 Checks before pushing: `php artisan test` (in `backend/`), `npm run test` (in `admin/`), `npm run typecheck` and `npm run test:tools` (root).
 
