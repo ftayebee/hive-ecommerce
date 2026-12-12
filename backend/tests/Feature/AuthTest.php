@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
     $this->withHeaders(['Origin' => 'https://admin.hiveecommerce.com', 'Referer' => 'https://admin.hiveecommerce.com/']);
-    Route::middleware(['api', 'auth:sanctum', 'two-factor'])->get('/v1/_probe', fn () => ['ok' => true]);
+    Route::middleware(['api', 'auth:sanctum', 'active', 'two-factor'])->get('/v1/_probe', fn () => ['ok' => true]);
 });
 
 it('logs in and returns twoFactorRequired=false for an editor without 2FA', function () {
@@ -85,4 +85,18 @@ it('sends a reset link pointing at the admin app and resets the password', funct
     ])->assertOk();
 
     $this->postJson('/v1/auth/login', ['email' => 'ed@example.com', 'password' => 'a-new-long-password'])->assertOk();
+});
+
+it('returns 401 account_deactivated on the next request after a user is deactivated mid-session', function () {
+    $user = User::factory()->create(['email' => 'ed@example.com']);
+    carryCookies($this, $this->postJson('/v1/auth/login', ['email' => 'ed@example.com', 'password' => 'password']))->assertOk();
+    $this->getJson('/v1/auth/me')->assertOk();
+
+    $token = $user->remember_token;
+    $user->deactivate();
+    $this->app['auth']->forgetGuards(); // the test app keeps the guard's user in memory between requests
+    expect($user->fresh()->remember_token)->not->toBe($token);
+
+    $this->getJson('/v1/auth/me')->assertStatus(401)->assertJson(['message' => 'account_deactivated']);
+    $this->getJson('/v1/_probe')->assertStatus(401);
 });

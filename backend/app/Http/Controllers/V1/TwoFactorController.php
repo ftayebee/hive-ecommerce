@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -23,11 +24,11 @@ class TwoFactorController extends Controller
         $user = $request->user();
         $data = $request->validate(['code' => ['required', 'string']]);
 
-        if (! $user->hasTwoFactorEnabled() || ! $this->valid($user->two_factor_secret, $data['code'])) {
+        if (! $user->hasTwoFactorEnabled() || ! $this->valid($user, $data['code'])) {
             throw ValidationException::withMessages(['code' => ['The code is invalid.']]);
         }
 
-        $request->session()->put('two_factor_passed', true);
+        $this->markPassed($request);
 
         return response()->json(['user' => $user->toApiArray()]);
     }
@@ -57,12 +58,12 @@ class TwoFactorController extends Controller
         $user = $request->user();
         $data = $request->validate(['code' => ['required', 'string']]);
 
-        if (! $user->two_factor_secret || ! $this->valid($user->two_factor_secret, $data['code'])) {
+        if (! $user->two_factor_secret || ! $this->valid($user, $data['code'])) {
             throw ValidationException::withMessages(['code' => ['The code is invalid.']]);
         }
 
         $user->forceFill(['two_factor_confirmed_at' => now()])->save();
-        $request->session()->put('two_factor_passed', true);
+        $this->markPassed($request);
 
         return response()->json(['user' => $user->toApiArray()]);
     }
@@ -70,13 +71,19 @@ class TwoFactorController extends Controller
     public function disable(Request $request): JsonResponse
     {
         $user = $request->user();
-        $data = $request->validate(['password' => ['required', 'string']]);
+        $data = $request->validate(['password' => ['required', 'string'], 'code' => ['required', 'string']]);
 
+        if (! $user->hasTwoFactorEnabled() || $request->session()->get('two_factor_passed') !== true) {
+            return response()->json(['message' => 'two_factor_required'], 403);
+        }
         if ($user->isAdmin()) {
             throw ValidationException::withMessages(['password' => ['Administrators cannot disable two-factor authentication.']]);
         }
         if (! Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages(['password' => ['The password is incorrect.']]);
+        }
+        if (! $this->valid($user, $data['code'])) {
+            throw ValidationException::withMessages(['code' => ['The code is invalid.']]);
         }
 
         $user->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null])->save();
@@ -84,8 +91,25 @@ class TwoFactorController extends Controller
         return response()->json(['user' => $user->toApiArray()]);
     }
 
-    private function valid(string $secret, string $code): bool
+    private function markPassed(Request $request): void
     {
-        return (bool) $this->google2fa->verifyKey($secret, preg_replace('/\s+/', '', $code));
+        $request->session()->regenerate();
+        $request->session()->put('two_factor_passed', true);
+    }
+
+    /** Accepts each TOTP time-step at most once (replay protection). */
+    private function valid(User $user, string $code): bool
+    {
+        $timestamp = $this->google2fa->verifyKeyNewer(
+            $user->two_factor_secret,
+            preg_replace('/\s+/', '', $code),
+            (int) ($user->two_factor_last_timestamp ?? 0),
+        );
+        if (! is_int($timestamp)) {
+            return false;
+        }
+        $user->forceFill(['two_factor_last_timestamp' => $timestamp])->save();
+
+        return true;
     }
 }

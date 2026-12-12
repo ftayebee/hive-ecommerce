@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureActive;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureTwoFactor;
 use Illuminate\Foundation\Application;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'two-factor' => EnsureTwoFactor::class,
             'role' => EnsureRole::class,
+            'active' => EnsureActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
