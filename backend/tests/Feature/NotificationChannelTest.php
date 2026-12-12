@@ -267,8 +267,9 @@ it('accepts a numeric telegram chat_id', function () {
 it('masks the generic webhook url and keeps it on a masked PATCH', function () {
     $c = NotificationChannel::factory()->create(['config' => ['url' => 'https://hooks.zapier.com/hooks/catch/123/tokenabcd', 'secret' => null]]);
 
-    $raw = actingAdmin($this)->getJson('/v1/notification-channels')->assertOk()->getContent();
-    expect($raw)->not->toContain('tokenabcd')->toContain('••••abcd');
+    $res = actingAdmin($this)->getJson('/v1/notification-channels')->assertOk();
+    expect($res->getContent())->not->toContain('tokenabcd');
+    expect($res->json('data.0.config.url'))->toBe('••••abcd');
 
     actingAdmin($this)->patchJson("/v1/notification-channels/{$c->id}", ['name' => 'Zap', 'config' => ['url' => '••••abcd']])->assertOk();
     expect($c->refresh()->config['url'])->toBe('https://hooks.zapier.com/hooks/catch/123/tokenabcd');
