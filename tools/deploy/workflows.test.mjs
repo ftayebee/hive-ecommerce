@@ -51,6 +51,10 @@ test('backend and admin deploys', () => {
   const ad = load('deploy-admin')
   assert.match(ad.text, /NUXT_PUBLIC_API_BASE: https:\/\/api\.hiveecommerce\.com/)
   assert.match(ad.text, /rsync -az --delete admin\/\.output\/public\//)
+  // The admin CSP only allows inline scripts by hash; the hashes are added by the generate script.
+  assert.match(ad.text, /npm run generate/)
+  const adminPkg = JSON.parse(readFileSync(join(dir, '../../admin/package.json'), 'utf8'))
+  assert.match(adminPkg.scripts.generate, /nuxt generate && node scripts\/csp-hashes\.mjs/)
 })
 
 test('ssh host key is pinned, not scanned, and setup step is identifiable', () => {

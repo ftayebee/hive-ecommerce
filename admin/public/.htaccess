@@ -9,6 +9,10 @@ DirectorySlash Off
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Robots-Tag "noindex, nofollow"
+  # Client-only SPA: own scripts, inline styles (Vue style bindings), data: images (2FA QR code),
+  # API calls to api.hiveecommerce.com only. The build (scripts/csp-hashes.mjs, run by
+  # `npm run generate`) appends the sha256 of each inline script Nuxt writes to script-src.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.hiveecommerce.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
   # HTML must revalidate so a deploy is picked up; scripts and styles are content-hashed (/_nuxt/).
   <FilesMatch "\.html$">
     Header set Cache-Control "no-cache"
