@@ -7,6 +7,7 @@ use App\Notifications\Dispatcher;
 use App\Notifications\Message;
 use Database\Seeders\FormSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -70,4 +71,19 @@ it('skips disabled channels', function () {
     Dispatcher::dispatch('submission.created', $this->msg);
 
     Queue::assertNothingPushed();
+});
+
+it('falls back to every subscribed channel and warns when none of the selected channels exist', function () {
+    $this->seed(FormSeeder::class);
+    $a = NotificationChannel::factory()->create();
+    $b = NotificationChannel::factory()->slack()->create();
+    NotificationChannel::factory()->telegram()->create(['events' => ['deploy.failed']]);
+    $form = Form::where('key', 'contact')->first();
+    $form->update(['published_data' => array_merge($form->published_data, ['notifyChannels' => [9998, 9999]])]);
+    Log::spy();
+
+    Dispatcher::dispatch('submission.created', $this->msg, 'contact');
+
+    expect(sentChannelIds())->toBe([$a->id, $b->id]);
+    Log::shouldHaveReceived('warning')->withArgs(fn ($msg, $ctx = []) => str_contains($msg, 'none of its notification channels exist') && ($ctx['form'] ?? null) === 'contact')->once();
 });

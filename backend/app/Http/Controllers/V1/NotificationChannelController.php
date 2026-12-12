@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Form;
 use App\Models\NotificationChannel;
 use App\Notifications\Message;
 use App\Support\Activity;
@@ -104,7 +105,28 @@ class NotificationChannelController extends Controller
     public function destroy(NotificationChannel $channel): JsonResponse
     {
         Activity::log('notification_channel_deleted', $channel, 'Deleted channel '.$channel->name);
-        $channel->delete();
+        DB::transaction(function () use ($channel) {
+            // Forms that picked this channel must not keep a dangling id (it would silence their leads).
+            foreach (Form::query()->lockForUpdate()->get() as $form) {
+                $changes = [];
+                foreach (['draft_data', 'published_data'] as $col) {
+                    $data = $form->{$col};
+                    if (! is_array($data) || ! isset($data['notifyChannels'])) {
+                        continue;
+                    }
+                    $ids = array_map('intval', (array) $data['notifyChannels']);
+                    $kept = array_values(array_filter($ids, fn (int $id) => $id !== (int) $channel->id));
+                    if ($kept !== $ids) {
+                        $data['notifyChannels'] = $kept;
+                        $changes[$col] = $data;
+                    }
+                }
+                if ($changes) {
+                    $form->forceFill($changes)->save();
+                }
+            }
+            $channel->delete();
+        });
 
         return response()->json(['ok' => true]);
     }

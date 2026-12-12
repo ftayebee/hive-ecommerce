@@ -18,6 +18,14 @@ class Dispatcher
             $form = Form::where('key', $formKey)->first();
             $ids = array_map('intval', (array) data_get($form?->published_data, 'notifyChannels', []));
             $only = $ids ?: null;
+            if ($only !== null && ! NotificationChannel::whereIn('id', $only)->exists()) {
+                // Every selected channel was deleted: notify all subscribed channels rather than nobody.
+                Log::warning('Form selects channels but none of its notification channels exist; notifying all subscribed channels', [
+                    'form' => $formKey,
+                    'channels' => $only,
+                ]);
+                $only = null;
+            }
         }
 
         $query = NotificationChannel::where('enabled', true);

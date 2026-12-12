@@ -286,3 +286,27 @@ it('redacts the webhook url from failed_jobs when an error echoes it', function 
 
     expect(DB::table('failed_jobs')->pluck('exception')->implode("\n"))->toContain('Could not resolve host')->not->toContain('tokenabcd');
 });
+
+it('removes a deleted channel from every form draft and published notifyChannels', function () {
+    $gone = NotificationChannel::factory()->create();
+    $kept = NotificationChannel::factory()->slack()->create();
+    $contact = Form::where('key', 'contact')->first();
+    $contact->forceFill([
+        'published_data' => array_merge($contact->published_data, ['notifyChannels' => [$gone->id, $kept->id]]),
+        'draft_data' => array_merge($contact->published_data, ['notifyChannels' => [$gone->id], 'title' => 'Draft']),
+    ])->save();
+    $other = Form::where('key', '!=', 'contact')->first();
+    $other->forceFill(['published_data' => array_merge($other->published_data, ['notifyChannels' => [$gone->id]])])->save();
+    $version = $contact->published_version;
+
+    actingAdmin($this)->deleteJson("/v1/notification-channels/{$gone->id}")->assertOk();
+
+    $contact->refresh();
+    $other->refresh();
+    expect($contact->published_data['notifyChannels'])->toBe([$kept->id])
+        ->and($contact->draft_data['notifyChannels'])->toBe([])
+        ->and($contact->draft_data['title'])->toBe('Draft')
+        ->and($contact->published_version)->toBe($version)
+        ->and($other->published_data['notifyChannels'])->toBe([])
+        ->and($other->draft_data)->toBeNull();
+});
