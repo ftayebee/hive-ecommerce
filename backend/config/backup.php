@@ -12,7 +12,7 @@ use Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays;
 use Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes;
 
 /*
- * Database-only backups written to the private "backups" disk (storage/app/private/backups,
+ * Database-only backups written to the private "backups" disk (storage/app/backups,
  * never under public/). No file sources are included. Notifications are disabled here so no
  * webhook URL, mail address or other secret lives in config; failures surface in the Laravel
  * log and through the deploy-failure channels.
