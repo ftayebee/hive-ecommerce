@@ -2,6 +2,8 @@ import { safeRedirect } from '~/utils/redirect'
 
 /** useState key of the signed-in user: undefined = not loaded yet, null = signed out. */
 export const AUTH_USER_KEY = 'auth:user'
+/** Set by a 401 account_deactivated; later plain 401s (the API has already ended the session) keep the notice. */
+export const DEACTIVATED_KEY = 'auth:deactivated'
 
 type FetchOpts = NonNullable<Parameters<typeof $fetch>[1]>
 
@@ -39,8 +41,8 @@ export function fieldErrors(err: unknown): Record<string, string> {
 }
 
 /** Where a 401 sends the user: a deactivation notice, else back here after signing in again. */
-export function loginTarget(code?: string): string | { path: string; query: Record<string, string> } {
-  if (code === 'account_deactivated') return { path: '/login', query: { reason: 'deactivated' } }
+export function loginTarget(code?: string, deactivated = false): string | { path: string; query: Record<string, string> } {
+  if (deactivated || code === 'account_deactivated') return { path: '/login', query: { reason: 'deactivated' } }
   const here = typeof window === 'undefined' ? '' : `${window.location.pathname}${window.location.search}`
   const redirect = safeRedirect(here)
   return redirect === '/' ? '/login' : { path: '/login', query: { redirect } }
@@ -66,6 +68,7 @@ export function readCookie(name: string): string | null {
 export function useApi() {
   const base = String(useRuntimeConfig().public.apiBase).replace(/\/+$/, '')
   const user = useState<unknown>(AUTH_USER_KEY, () => undefined)
+  const deactivated = useState<boolean>(DEACTIVATED_KEY, () => false)
 
   async function csrfCookie() {
     await $fetch(`${base}/sanctum/csrf-cookie`, { credentials: 'include', headers: { Accept: 'application/json' } })
@@ -84,7 +87,9 @@ export function useApi() {
     const status = errorStatus(err)
     if (status === 401) {
       user.value = null
-      if (authRedirect) await navigateTo(loginTarget((err as HttpError).data?.message))
+      const code = (err as HttpError).data?.message
+      if (code === 'account_deactivated') deactivated.value = true
+      if (authRedirect) await navigateTo(loginTarget(code, deactivated.value))
     } else if (status === 403 && authRedirect) {
       const code = (err as HttpError).data?.message
       if (code === 'two_factor_required') await navigateTo('/two-factor')

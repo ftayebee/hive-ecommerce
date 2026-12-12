@@ -96,6 +96,24 @@ describe('locking, step removal and client ids', () => {
     expect(removeStep({ ...c, steps: [{ title: 'only' }] }, 0).steps).toHaveLength(1)
   })
 
+  it('removing a step keeps the locked consent field in the (new) last step', () => {
+    const c: AdminFormConfig = {
+      ...base,
+      steps: [{ title: 'A' }, { title: 'B' }, { title: 'C' }],
+      fields: [
+        { ...text, name: 'a', label: 'A', step: 1 },
+        { name: 'email', type: 'email', label: 'Email', required: true, visible: true, width: 'full', step: 1, locked: true },
+        { name: 'consent', type: 'checkbox', label: 'Consent', required: true, visible: true, width: 'full', step: 3, locked: true },
+      ],
+    }
+    expect(removeStep(c, 2).fields.find((f) => f.name === 'consent')!.step).toBe(2) // removed the last step
+    expect(removeStep(c, 0).fields.find((f) => f.name === 'consent')!.step).toBe(2)
+    expect(removeStep(c, 0).fields.find((f) => f.name === 'email')!.step).toBe(1)
+    // consent that sat in an earlier step is moved to the last step, like the server's lockedFields()
+    const early = { ...c, fields: c.fields.map((f) => (f.name === 'consent' ? { ...f, step: 1 } : f)) }
+    expect(removeStep(early, 1).fields.find((f) => f.name === 'consent')!.step).toBe(2)
+  })
+
   it('client ids survive spreads, are not serialized, and are reused by name after a server round-trip', () => {
     const fields = withFieldIds([{ ...text, name: 'a', label: 'A', step: 1 }])
     const id = fields[0]![FIELD_ID]

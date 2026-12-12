@@ -99,6 +99,22 @@ describe('useApi', () => {
     window.history.pushState({}, '', '/')
   })
 
+  it('after account_deactivated, a later plain 401 (session already gone) still shows the deactivation notice', async () => {
+    document.cookie = 'XSRF-TOKEN=t; path=/'
+    window.history.pushState({}, '', '/forms')
+    let first = true
+    const { navigateTo } = stubNuxt(() => {
+      const msg = first ? 'account_deactivated' : 'Unauthenticated.'
+      first = false
+      throw httpError(401, { message: msg })
+    })
+    const { api } = useApi()
+    await expect(api('/v1/forms')).rejects.toMatchObject({ status: 401 })
+    await expect(api('/v1/deployments/current')).rejects.toMatchObject({ status: 401 })
+    expect(navigateTo).toHaveBeenNthCalledWith(2, { path: '/login', query: { reason: 'deactivated' } })
+    window.history.pushState({}, '', '/')
+  })
+
   it('on 401 with authRedirect: false does not navigate', async () => {
     document.cookie = 'XSRF-TOKEN=t; path=/'
     const { navigateTo } = stubNuxt(() => { throw httpError(401) })

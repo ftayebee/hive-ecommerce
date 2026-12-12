@@ -1,3 +1,5 @@
+import { DEACTIVATED_KEY } from '~/composables/useApi'
+
 /** Pages that work without a session. /two-factor needs a password-authenticated session. */
 const PUBLIC = new Set(['/login', '/forgot-password', '/reset-password'])
 
@@ -21,6 +23,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (!user) {
+    // A deactivation seen by an API call wins over "come back here after signing in".
+    if (useState<boolean>(DEACTIVATED_KEY, () => false).value) return navigateTo({ path: '/login', query: { reason: 'deactivated' } })
     return navigateTo(to.fullPath === '/' ? '/login' : { path: '/login', query: { redirect: to.fullPath } })
   }
 

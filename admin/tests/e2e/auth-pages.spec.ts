@@ -94,8 +94,13 @@ test('a deactivated account mid-session lands on /login with a visible notice', 
     if (path === '/v1/forms') return json(r, 200, [])
     return json(r, 404, {})
   })
+  const pill = page.waitForResponse((r) => r.url().endsWith('/v1/deployments/current'))
   await page.goto('/')
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  await pill
+  // let the dashboard's own requests finish first, or they would be the ones that get the 401
+  await expect(page.getByText('Nothing waiting to be published.')).toBeVisible()
+  await expect(page.getByText('No leads yet')).toBeVisible()
   deactivated = true
   await page.getByRole('link', { name: 'Forms' }).click()
   await expect(page).toHaveURL(/\/login\?reason=deactivated$/)

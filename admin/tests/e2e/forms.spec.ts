@@ -203,3 +203,27 @@ test('a resource with neither draft nor published content shows a fallback, not 
   await page.goto('/forms/contact')
   await expect(page.getByRole('alert')).toContainText('This form has no content to edit')
 })
+
+test('a field added here is name-locked once published, also after a reload', async ({ page }) => {
+  await mockForms(page)
+  await page.goto('/forms/contact')
+  await page.getByRole('button', { name: 'Add field' }).click()
+  await page.getByLabel('Label', { exact: true }).fill('Phone')
+  const name = page.getByLabel('Name', { exact: true })
+  await expect(name).toHaveValue('phone')
+  await expect(name).toBeEnabled() // unpublished: still editable
+
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByText(/Draft saved/)).toBeVisible()
+  await expect(name).toBeEnabled() // saved but not published: still editable
+
+  await page.getByRole('button', { name: 'Publish changes' }).click()
+  await expect(page.getByText('Published just now', { exact: true })).toBeVisible()
+  await expect(name).toBeDisabled()
+  await page.getByLabel('Label', { exact: true }).fill('Mobile phone')
+  await expect(name).toHaveValue('phone') // the label no longer drives a published name
+
+  await page.reload()
+  await page.getByTestId('field-row-phone').getByRole('button', { name: /^Edit / }).click()
+  await expect(page.getByLabel('Name', { exact: true })).toBeDisabled()
+})

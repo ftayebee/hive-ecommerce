@@ -1,5 +1,5 @@
 import { computed, type ComputedRef, type Ref } from 'vue'
-import { AUTH_USER_KEY, errorStatus, useApi } from './useApi'
+import { AUTH_USER_KEY, DEACTIVATED_KEY, errorStatus, useApi } from './useApi'
 
 export interface User {
   id: number
@@ -40,6 +40,7 @@ export function useAuth(): Auth {
       authRedirect: false,
     })
     user.value = res.user
+    useState<boolean>(DEACTIVATED_KEY, () => false).value = false
     twoFactorPending.value = !!res.twoFactorRequired
     return res.twoFactorRequired ? 'two-factor' : 'ok'
   }

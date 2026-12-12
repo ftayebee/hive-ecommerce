@@ -22,16 +22,18 @@ const serverErrors = ref<Record<string, string>>({})
 /** Client id (FIELD_ID) of the field in the editor: stable while its name is being typed. */
 const selected = ref<string | null>(null)
 
-// Every field gets a client id; copies from the server reuse ids by name. `origin` remembers the
-// name a field had when it came from the server, so "published, keep the name" follows the field.
+// Every field gets a client id; copies from the server reuse ids by name. `origin` is the name each
+// field had in the latest server copy (load, save, publish, discard, restore all replace the array
+// with id-less server fields). A field is name-locked when that server name is in the published
+// config, however the field was created; fields added since then have no origin and stay editable.
 const origin = new Map<string, string>()
-const localIds = new Set<string>()
 watch(() => cfg.value?.fields, (fields, previous) => {
   if (!fields) return
+  const fromServer = fields.some((f) => !fieldId(f))
   withFieldIds(fields, previous ?? [])
-  for (const f of fields) {
-    const fid = fieldId(f)
-    if (!origin.has(fid) && !localIds.has(fid)) origin.set(fid, f.name)
+  if (fromServer) {
+    origin.clear()
+    for (const f of fields) origin.set(fieldId(f), f.name)
   }
 }, { immediate: true, flush: 'sync' })
 
@@ -75,7 +77,6 @@ function addField() {
   const fields = cfg.value.fields
   const step = selectedField.value?.step ?? cfg.value.steps.length
   const f = withFieldIds([newField(step, fields.map((x) => x.name))])[0]!
-  localIds.add(fieldId(f))
   // after the selected field, else before the consent box that closes the step, else at the end
   let at = selectedIndex.value >= 0 && !(selectedField.value && isLocked(selectedField.value) && selectedField.value.type === 'checkbox') ? selectedIndex.value + 1 : -1
   if (at < 0) {

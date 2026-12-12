@@ -37,14 +37,19 @@ export function withFieldIds(fields: FormField[], previous: FormField[] = []): F
 
 export const fieldId = (f: FormField) => f[FIELD_ID] ?? ''
 
-/** Removes step i (0-based): its fields move to the previous step (or step 1), later steps shift down. */
+/**
+ * Removes step i (0-based): its fields move to the previous step (or step 1), later steps shift down,
+ * and the locked consent checkbox ends up in the last step (as the server's FormSchema::lockedFields places it).
+ */
 export function removeStep<C extends Pick<AdminFormConfig, 'steps' | 'fields'>>(c: C, i: number): C {
   if (c.steps.length <= 1 || i < 0 || i >= c.steps.length) return c
   const removed = i + 1
+  const last = c.steps.length - 1
   return {
     ...c,
     steps: c.steps.filter((_, j) => j !== i),
     fields: c.fields.map((f) => {
+      if (isLocked(f) && f.name === 'consent') return f.step === last ? f : { ...f, step: last }
       if (f.step === removed) return { ...f, step: Math.max(1, removed - 1) }
       if (f.step > removed) return { ...f, step: f.step - 1 }
       return f
