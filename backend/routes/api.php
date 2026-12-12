@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\V1\AuthController;
+use App\Http\Controllers\V1\FormController;
 use App\Http\Controllers\V1\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,5 +24,16 @@ Route::prefix('v1')->group(function () {
         Route::post('/', [TwoFactorController::class, 'setup']);
         Route::post('/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:10,1');
         Route::delete('/', [TwoFactorController::class, 'disable']);
+    });
+
+    Route::middleware(['auth:sanctum', 'active', 'two-factor'])->group(function () {
+        Route::get('/forms', [FormController::class, 'index']);
+        Route::post('/forms', [FormController::class, 'store']);
+        Route::get('/forms/{form}', [FormController::class, 'show']);
+        Route::put('/forms/{form}/draft', [FormController::class, 'saveDraft']);
+        Route::delete('/forms/{form}/draft', [FormController::class, 'discardDraft']);
+        Route::post('/forms/{form}/publish', [FormController::class, 'publish']);
+        Route::post('/forms/{form}/revisions/{revision}/restore', [FormController::class, 'restore']);
+        Route::delete('/forms/{form}', [FormController::class, 'destroy']);
     });
 });
