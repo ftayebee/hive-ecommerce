@@ -71,7 +71,8 @@ Required production values:
 | `QUEUE_CONNECTION` | `database` |
 | `SESSION_DRIVER` | `database` |
 | `SESSION_DOMAIN` | `.hiveecommerce.com` (leading dot: the admin on a sibling subdomain must read the XSRF cookie) |
-| `SANCTUM_STATEFUL_DOMAINS` | `admin.hiveecommerce.com` (the example file also lists `localhost:3100`; harmless in production but you may remove it) |
+| `SESSION_SECURE_COOKIE` | `true` (session and XSRF cookies only over HTTPS) |
+| `SANCTUM_STATEFUL_DOMAINS` | `admin.hiveecommerce.com` (the example file also lists `localhost:3100`; harmless in production but you may remove it). **Never add `hiveecommerce.com` or `www.hiveecommerce.com`**: requests from a stateful domain must carry a CSRF token, and the site's form posts do not, so every form on the site would fail with "CSRF token mismatch" (verified locally) |
 | `HIVE_SITE_URL` | `https://hiveecommerce.com` |
 | `HIVE_ADMIN_URL` | `https://admin.hiveecommerce.com` |
 | `MAIL_MAILER` | `smtp` |
@@ -82,7 +83,7 @@ Required production values:
 | `HIVE_DEPLOY_CALLBACK_SECRET` | 64 random characters. Same value goes in GitHub secret `DEPLOY_CALLBACK_SECRET` (note the different name) |
 | `HIVE_GITHUB_TOKEN` | fine-grained personal access token, repository `ftayebee/hive-ecommerce` only, permission Actions: Read and write, nothing else |
 | `HIVE_GITHUB_REPO` / `_WORKFLOW` / `_REF` | `ftayebee/hive-ecommerce` / `site-publish.yml` / `main` (the defaults) |
-| `HIVE_TURNSTILE_SITE_KEY`, `HIVE_TURNSTILE_SECRET` | leave both **empty** in phase 1. The `site-publish` workflow does not pass `NUXT_PUBLIC_TURNSTILE_SITE_KEY` to the build, so a secret on the server would reject every submission. Enabling Turnstile needs a workflow change first |
+| `HIVE_TURNSTILE_SITE_KEY`, `HIVE_TURNSTILE_SECRET` | leave both **empty** in phase 1. The site takes the widget's site key from the export (`turnstileSiteKey`, filled from `HIVE_TURNSTILE_SITE_KEY`), so the widget only appears after the next site rebuild, while a server secret takes effect immediately (after `config:cache`). In between, every submission would be rejected because the live site sends no Turnstile token. Enabling it later: set both, run `php artisan config:cache`, and rebuild the site at once, accepting a few minutes of rejected submissions, or plan it with the developer |
 | `HIVE_SUBMISSION_RETENTION_MONTHS` | `24` (default) |
 
 Generate a 64-character random string: `openssl rand -hex 32` (on the server or any machine). Make two different ones.
@@ -165,6 +166,8 @@ php artisan config:cache
 5. `curl https://api.hiveecommerce.com/v1/health` must return `{"ok":true}`. `https://admin.hiveecommerce.com` shows the login screen.
 6. Do sections 7 (first admin and 2FA), 9 (notification channel and test) and 8 (lead import).
 7. Do section 10: re-enable `site-publish` and run it. That is the switch.
+
+While `site-publish` is disabled (steps 2 to 7), **do not publish forms** in the admin. Publishing a form asks GitHub to run the disabled workflow, so it produces a failed deployment on the Deployments page and a `deploy.failed` alert. That is expected in this window and harmless (the published form version is saved), but avoid it so real alerts stay meaningful. "Rebuild site" behaves the same way.
 
 ## 7. First admin and 2FA
 
