@@ -44,7 +44,7 @@ test('backend and admin deploys', () => {
   assert.deepEqual(be.doc.on.push.branches, ['main'])
   assert.match(be.text, /composer install --no-dev -o/)
   for (const ex of ["'/.env'", "'/storage/'", "'/tests/'"]) assert.ok(be.text.includes(ex), ex)
-  assert.match(be.text, /migrate --force && php artisan config:cache && php artisan route:cache && php artisan event:cache/)
+  assert.match(be.text, /migrate --force && php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan event:cache/)
   assert.ok(!/rsync[^\n]*--delete/.test(be.text))
   const ad = load('deploy-admin')
   assert.match(ad.text, /NUXT_PUBLIC_API_BASE: https:\/\/api\.hiveecommerce\.com/)
@@ -60,6 +60,16 @@ test('ssh host key is pinned, not scanned, and setup step is identifiable', () =
     assert.ok(stepsOf(doc).some((s) => s.id === 'ssh_setup'), n)
   }
   assert.match(load('site-publish').text, /if: failure\(\) \|\| cancelled\(\)/)
+})
+
+test('backend deploy removes stale caches before any artisan call and migrates before optimize:clear', () => {
+  const { text } = load('deploy-backend')
+  const chain = text.slice(text.indexOf('Migrate and cache'))
+  const rm = chain.indexOf('rm -f bootstrap/cache/packages.php')
+  for (const f of ['services.php', 'config.php', 'routes-v7.php', 'events.php']) assert.ok(chain.includes(`bootstrap/cache/${f}`), f)
+  assert.ok(rm > 0 && rm < chain.indexOf('php artisan'))
+  assert.ok(chain.indexOf('artisan migrate') < chain.indexOf('artisan optimize:clear'))
+  assert.ok(chain.indexOf('optimize:clear') < chain.indexOf('config:cache'))
 })
 
 test('backend deploy uses maintenance mode around the upload', () => {
