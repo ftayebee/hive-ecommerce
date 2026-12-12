@@ -82,7 +82,7 @@ jobs:
           API_PATH: ${{ secrets.API_PATH }}
         run: |
           Q=$(printf '%q' "$API_PATH")
-          ssh deploy-target "cd $Q && php artisan optimize:clear && php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan event:cache"
+          ssh deploy-target "cd $Q && rm -f bootstrap/cache/packages.php bootstrap/cache/services.php bootstrap/cache/config.php bootstrap/cache/routes-v7.php bootstrap/cache/events.php && php artisan migrate --force && php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan event:cache"
 
       - name: Leave maintenance mode
         if: always()
