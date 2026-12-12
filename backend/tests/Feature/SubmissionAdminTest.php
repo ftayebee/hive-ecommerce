@@ -88,7 +88,7 @@ it('lets an editor delete', function () {
 });
 
 it('exports csv with union of fields and neutralised formulas', function () {
-    mkSub(['data' => ['name' => '=SUM(1)', 'email' => 'a@x.com'], 'page' => '/contact']);
+    mkSub(['data' => ['name' => '=SUM(1)', 'email' => 'a@x.com', '=cmd' => 'v'], 'page' => '/contact']);
     mkSub(['data' => ['name' => 'Bob', 'company' => 'Acme, Inc'], 'status' => 'closed']);
     mkSub(['form_key' => 'growth-audit', 'data' => ['name' => 'Z']]);
 
@@ -98,7 +98,31 @@ it('exports csv with union of fields and neutralised formulas', function () {
     $csv = $res->streamedContent();
     $rows = array_map('str_getcsv', array_filter(explode("\n", trim($csv))));
     expect($rows)->toHaveCount(3);
-    expect($rows[0])->toBe(['id', 'form', 'status', 'created_at', 'page', 'name', 'email', 'company']);
+    expect($rows[0])->toBe(['id', 'form', 'status', 'created_at', 'page', 'name', 'email', "'=cmd", 'company']);
     expect(collect($rows)->flatten()->contains("'=SUM(1)"))->toBeTrue();
     expect($csv)->toContain('"Acme, Inc"');
+});
+
+it('searches case-insensitively', function () {
+    mkSub();
+    expect($this->actingAs($this->editor)->getJson('/v1/submissions?q=ann')->json('data'))->toHaveCount(1);
+    expect($this->actingAs($this->editor)->getJson('/v1/submissions?q=HELLO')->json('data'))->toHaveCount(1);
+});
+
+it('exports every row and field beyond one chunk', function () {
+    $now = now()->toDateTimeString();
+    $rows = [];
+    foreach (range(1, 505) as $i) {
+        $rows[] = ['form_key' => 'contact', 'data' => json_encode(['name' => "n$i"]), 'status' => 'new', 'created_at' => $now, 'updated_at' => $now];
+    }
+    foreach (array_chunk($rows, 100) as $c) {
+        Submission::insert($c);
+    }
+    $oldest = mkSub(['data' => ['name' => 'old', 'legacy_note' => 'x']]);
+    $oldest->forceFill(['created_at' => '2020-01-01 00:00:00'])->save();
+
+    $csv = $this->actingAs($this->editor)->get('/v1/submissions/export.csv')->streamedContent();
+    $rows = array_filter(explode("\n", trim($csv)));
+    expect($rows)->toHaveCount(507);
+    expect($rows[0])->toContain('legacy_note');
 });

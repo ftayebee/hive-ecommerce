@@ -72,7 +72,7 @@ class SubmissionController extends Controller
 
         // First pass: union of field names seen in the filtered rows.
         $fields = [];
-        (clone $query)->select(['id', 'data'])->lazyById(500)->each(function (Submission $s) use (&$fields) {
+        (clone $query)->reorder()->select(['id', 'data'])->lazyById(500)->each(function (Submission $s) use (&$fields) {
             foreach (array_keys($s->data ?? []) as $k) {
                 $fields[$k] = true;
             }
@@ -81,7 +81,7 @@ class SubmissionController extends Controller
 
         return response()->streamDownload(function () use ($query, $fields) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, array_merge(['id', 'form', 'status', 'created_at', 'page'], $fields), ',', '"', '');
+            fputcsv($out, array_map([$this, 'cell'], array_merge(['id', 'form', 'status', 'created_at', 'page'], $fields)), ',', '"', '');
             foreach ($query->lazy(500) as $s) {
                 $row = [$s->id, $s->form_key, $s->status, $s->created_at?->toIso8601String(), $s->page];
                 foreach ($fields as $f) {
@@ -124,11 +124,11 @@ class SubmissionController extends Controller
             $q->where('created_at', '<=', $to->endOfDay());
         }
         if (is_string($term = $request->query('q')) && $term !== '') {
-            $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+            $like = '%'.mb_strtolower(str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term)).'%';
             $mysql = DB::connection()->getDriverName() === 'mysql';
             $q->where(function (Builder $w) use ($like, $mysql) {
                 foreach (self::SEARCH_FIELDS as $field) {
-                    $expr = $mysql ? "JSON_UNQUOTE(JSON_EXTRACT(data, '$.{$field}'))" : "json_extract(data, '$.{$field}')";
+                    $expr = $mysql ? "LOWER(JSON_UNQUOTE(JSON_EXTRACT(data, '$.{$field}')))" : "LOWER(json_extract(data, '$.{$field}'))";
                     $w->orWhereRaw("{$expr} LIKE ? ESCAPE '!'", [$like]);
                 }
             });
