@@ -42,7 +42,7 @@ class SessionController extends Controller
         $row = DB::table('sessions')->where('id', $id)->first(['id', 'user_id']);
 
         // A session that is not yours looks like it does not exist, unless you are an admin.
-        if (! $row || ($row->user_id !== $me->id && ! $me->isAdmin())) {
+        if (! $row || ((int) $row->user_id !== $me->id && ! $me->isAdmin())) {
             return response()->json(['message' => 'Session not found.'], 404);
         }
         if ($request->hasSession() && $row->id === $request->session()->getId()) {
@@ -50,7 +50,7 @@ class SessionController extends Controller
         }
 
         DB::table('sessions')->where('id', $row->id)->delete();
-        if ($row->user_id !== $me->id) {
+        if ((int) $row->user_id !== $me->id) {
             $owner = User::find($row->user_id);
             Activity::log('session.revoked', $owner, 'Revoked a session of '.($owner?->email ?? 'a user'));
         }
@@ -71,6 +71,8 @@ class SessionController extends Controller
         }
 
         $user->forceFill(['password' => $data['password'], 'remember_token' => Str::random(60)])->save();
+
+        $user->tokens()->delete();
 
         // Sign out every other device.
         $keep = $request->hasSession() ? $request->session()->getId() : '';

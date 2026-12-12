@@ -53,6 +53,19 @@ it('revokes another of my sessions', function () {
     expect(DB::table('sessions')->where('id', 'other-sess')->exists())->toBeFalse();
 });
 
+it('password change revokes API tokens and is throttled', function () {
+    $this->user->update(['password' => 'old-password-123']);
+    $this->user->createToken('t');
+    $t = actAs($this, $this->user);
+    $good = ['current_password' => 'old-password-123', 'password' => 'a-long-new-passphrase', 'password_confirmation' => 'a-long-new-passphrase'];
+    $t->putJson('/v1/me/password', $good)->assertOk();
+    expect($this->user->tokens()->count())->toBe(0);
+    foreach (range(1, 4) as $_) {
+        $t->putJson('/v1/me/password', ['current_password' => 'wrong'] + $good)->assertStatus(422);
+    }
+    $t->putJson('/v1/me/password', ['current_password' => 'wrong'] + $good)->assertStatus(429);
+});
+
 it('cannot revoke someone else\'s session as an editor', function () {
     sessionRow('not-mine', $this->other->id);
     actAs($this, $this->user)->deleteJson('/v1/me/sessions/not-mine')->assertNotFound();

@@ -65,6 +65,7 @@ class UserController extends Controller
         DB::transaction(function () use ($request, $user, $data) {
             // Serialise role changes so two admins cannot demote each other at once.
             User::where('role', 'admin')->lockForUpdate()->get();
+            $this->assertCallerStillAdmin($request);
             $user->refresh();
 
             $demoting = isset($data['role']) && $data['role'] !== 'admin' && $user->isAdmin();
@@ -94,8 +95,9 @@ class UserController extends Controller
             throw ValidationException::withMessages(['user' => ['You cannot deactivate yourself.']])->status(422);
         }
 
-        DB::transaction(function () use ($user) {
+        DB::transaction(function () use ($request, $user) {
             User::where('role', 'admin')->lockForUpdate()->get();
+            $this->assertCallerStillAdmin($request);
             $user->refresh();
             if ($user->deactivated_at !== null) {
                 return;
@@ -111,6 +113,15 @@ class UserController extends Controller
         });
 
         return response()->json($this->present($user->refresh()));
+    }
+
+    /** A concurrently committed demotion or deactivation of the caller must stop this action. */
+    private function assertCallerStillAdmin(Request $request): void
+    {
+        $caller = User::find($request->user()->id);
+        if (! $caller || ! $caller->isAdmin() || $caller->deactivated_at !== null) {
+            abort(403, 'forbidden');
+        }
     }
 
     private function present(User $u): array

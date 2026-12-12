@@ -127,3 +127,11 @@ it('lists and filters the activity log for admins only', function () {
     asUser($this, $this->admin)->getJson('/v1/activity?user=abc')->assertStatus(422);
     asUser($this, $this->editor)->getJson('/v1/activity')->assertForbidden();
 });
+
+it('an admin demoted mid-request cannot finish an admin action', function () {
+    $actor = User::factory()->create(['role' => 'admin', 'two_factor_secret' => 'JBSWY3DPEHPK3PXP', 'two_factor_confirmed_at' => now()]);
+    $t = asUser($this, $actor);
+    User::whereKey($actor->id)->update(['role' => 'editor']); // committed elsewhere after the request was authenticated
+    $t->patchJson("/v1/users/{$this->editor->id}", ['role' => 'admin'])->assertForbidden();
+    expect($this->editor->fresh()->role)->toBe('editor');
+});

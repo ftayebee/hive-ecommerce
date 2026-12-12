@@ -62,7 +62,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/me/sessions', [SessionController::class, 'index']);
         Route::delete('/me/sessions/{id}', [SessionController::class, 'destroy']);
-        Route::put('/me/password', [SessionController::class, 'password']);
+        Route::put('/me/password', [SessionController::class, 'password'])->middleware('throttle:5,1');
 
         Route::get('/dashboard', DashboardController::class);
         Route::get('/drafts', DraftsController::class);

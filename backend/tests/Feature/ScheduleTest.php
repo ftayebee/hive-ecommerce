@@ -37,13 +37,19 @@ it('does not overlap the queue worker or the backup jobs', function () {
         $e = collect(scheduled())->first(fn ($e, $k) => str_contains($k, $cmd));
         expect($e->withoutOverlapping)->toBeTrue("{$cmd} may overlap");
     }
+    $by = fn (string $c) => collect(scheduled())->first(fn ($e, $k) => str_contains($k, $c));
+    expect($by('queue:work')->expiresAt)->toBe(5)
+        ->and($by('backup:run')->expiresAt)->toBe(60)
+        ->and($by('backup:clean')->expiresAt)->toBe(60);
+    expect((string) $by('queue:work')->command)->toContain('--max-time=50')->toContain('--tries=3');
 });
 
 it('backs up only the database to a private local disk with 14 daily kept', function () {
     expect(config('backup.backup.source.files.include'))->toBe([]);
     expect(config('backup.backup.destination.disks'))->toBe(['backups']);
     expect(config('filesystems.disks.backups.driver'))->toBe('local');
-    expect(config('filesystems.disks.backups.root'))->not->toContain('public');
+    expect(config('filesystems.disks.backups.root'))->toBe(storage_path('app/backups'))
+        ->not->toContain('public')->not->toContain('app/private');
     expect(config('backup.cleanup.default_strategy.keep_daily_backups_for_days'))->toBe(14);
     expect(config('backup.backup.password'))->toBeNull();
 });
