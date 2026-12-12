@@ -44,7 +44,9 @@ test('backend and admin deploys', () => {
   assert.deepEqual(be.doc.on.push.branches, ['main'])
   assert.match(be.text, /composer install --no-dev -o/)
   for (const ex of ["'/.env'", "'/storage/'", "'/tests/'"]) assert.ok(be.text.includes(ex), ex)
-  assert.match(be.text, /migrate --force && php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan event:cache/)
+  assert.match(be.text, /migrate --force && php artisan config:clear && php artisan route:clear && php artisan view:clear && php artisan event:clear && php artisan config:cache && php artisan route:cache && php artisan event:cache/)
+  // optimize:clear also flushes the database cache store (publish_pending marker, rate limits, scheduler mutexes).
+  assert.ok(!/optimize:clear/.test(be.text), 'deploy-backend must not run optimize:clear')
   assert.ok(!/rsync[^\n]*--delete/.test(be.text))
   const ad = load('deploy-admin')
   assert.match(ad.text, /NUXT_PUBLIC_API_BASE: https:\/\/api\.hiveecommerce\.com/)
@@ -62,14 +64,14 @@ test('ssh host key is pinned, not scanned, and setup step is identifiable', () =
   assert.match(load('site-publish').text, /if: failure\(\) \|\| cancelled\(\)/)
 })
 
-test('backend deploy removes stale caches before any artisan call and migrates before optimize:clear', () => {
+test('backend deploy removes stale caches before any artisan call and migrates before clearing caches', () => {
   const { text } = load('deploy-backend')
   const chain = text.slice(text.indexOf('Migrate and cache'))
   const rm = chain.indexOf('rm -f bootstrap/cache/packages.php')
   for (const f of ['services.php', 'config.php', 'routes-v7.php', 'events.php']) assert.ok(chain.includes(`bootstrap/cache/${f}`), f)
   assert.ok(rm > 0 && rm < chain.indexOf('php artisan'))
-  assert.ok(chain.indexOf('artisan migrate') < chain.indexOf('artisan optimize:clear'))
-  assert.ok(chain.indexOf('optimize:clear') < chain.indexOf('config:cache'))
+  assert.ok(chain.indexOf('artisan migrate') < chain.indexOf('artisan config:clear'))
+  assert.ok(chain.indexOf('event:clear') < chain.indexOf('config:cache'))
 })
 
 test('backend deploy uses maintenance mode around the upload', () => {
@@ -95,4 +97,22 @@ test('only known secrets are referenced and none are echoed', () => {
       assert.ok(!/echo(?!\s+"::add-mask::)[^\n]*\$\{?(SSH_KEY|DEPLOY_CALLBACK_SECRET|HIVE_EXPORT_TOKEN)\b/.test(s.run ?? ''), `${n}: echoes a secret`)
     }
   }
+})
+
+test('every step that uses a deploy path secret refuses an empty or shallow path first', () => {
+  const vars = ['SITE_PATH', 'API_PATH', 'ADMIN_PATH']
+  let checked = 0
+  for (const n of ['site-publish', 'deploy-backend', 'deploy-admin']) {
+    for (const s of stepsOf(load(n).doc)) {
+      for (const v of vars) {
+        if (!s.env || !(v in s.env)) continue
+        checked++
+        const lines = (s.run ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+        const label = `${n} / ${s.name}`
+        assert.equal(lines[0], `: "\${${v}:?${v} is empty}"`, `${label}: missing empty guard as first line`)
+        assert.equal(lines[1], `case "$${v}" in /*/*) ;; *) echo "${v} must be an absolute path at least two levels deep"; exit 1;; esac`, `${label}: missing depth guard`)
+      }
+    }
+  }
+  assert.ok(checked >= 9, `expected at least 9 guarded steps, saw ${checked}`)
 })

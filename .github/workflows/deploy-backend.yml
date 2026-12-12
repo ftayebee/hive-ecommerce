@@ -63,6 +63,8 @@ jobs:
         env:
           API_PATH: ${{ secrets.API_PATH }}
         run: |
+          : "${API_PATH:?API_PATH is empty}"
+          case "$API_PATH" in /*/*) ;; *) echo "API_PATH must be an absolute path at least two levels deep"; exit 1;; esac
           Q=$(printf '%q' "$API_PATH")
           # Tolerated to fail on the first deploy, when artisan is not on the server yet.
           ssh deploy-target "cd $Q && php artisan down --retry=15" || echo "Could not enter maintenance mode, continuing"
@@ -71,6 +73,8 @@ jobs:
         env:
           API_PATH: ${{ secrets.API_PATH }}
         run: |
+          : "${API_PATH:?API_PATH is empty}"
+          case "$API_PATH" in /*/*) ;; *) echo "API_PATH must be an absolute path at least two levels deep"; exit 1;; esac
           echo "::add-mask::$API_PATH"
           rsync -az \
             --exclude='/.env' --exclude='/.env.*' --exclude='/storage/' --exclude='/tests/' \
@@ -81,13 +85,17 @@ jobs:
         env:
           API_PATH: ${{ secrets.API_PATH }}
         run: |
+          : "${API_PATH:?API_PATH is empty}"
+          case "$API_PATH" in /*/*) ;; *) echo "API_PATH must be an absolute path at least two levels deep"; exit 1;; esac
           Q=$(printf '%q' "$API_PATH")
-          ssh deploy-target "cd $Q && rm -f bootstrap/cache/packages.php bootstrap/cache/services.php bootstrap/cache/config.php bootstrap/cache/routes-v7.php bootstrap/cache/events.php && php artisan migrate --force && php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan event:cache"
+          ssh deploy-target "cd $Q && rm -f bootstrap/cache/packages.php bootstrap/cache/services.php bootstrap/cache/config.php bootstrap/cache/routes-v7.php bootstrap/cache/events.php && php artisan migrate --force && php artisan config:clear && php artisan route:clear && php artisan view:clear && php artisan event:clear && php artisan config:cache && php artisan route:cache && php artisan event:cache"
 
       - name: Leave maintenance mode
         if: always()
         env:
           API_PATH: ${{ secrets.API_PATH }}
         run: |
+          : "${API_PATH:?API_PATH is empty}"
+          case "$API_PATH" in /*/*) ;; *) echo "API_PATH must be an absolute path at least two levels deep"; exit 1;; esac
           Q=$(printf '%q' "$API_PATH")
           ssh deploy-target "cd $Q && php artisan up" || echo "Could not leave maintenance mode (nothing to undo on a first deploy)"

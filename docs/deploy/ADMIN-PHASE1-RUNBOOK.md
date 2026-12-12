@@ -116,7 +116,7 @@ Everything background rides on this one entry: the queue worker (notifications),
 
 ## 5. (owner) GitHub repository secrets
 
-GitHub > ftayebee/hive-ecommerce > Settings > Secrets and variables > Actions > New repository secret. **No secret may be empty.** An empty `SITE_PATH`, `API_PATH` or `ADMIN_PATH` makes rsync target the SSH user's home folder (and `deploy-admin` runs with `--delete`). Check each value before saving.
+GitHub > ftayebee/hive-ecommerce > Settings > Secrets and variables > Actions > New repository secret. **No secret may be empty.** An empty `SITE_PATH`, `API_PATH` or `ADMIN_PATH` would turn `deploy-target:$ADMIN_PATH/` into `deploy-target:/`, the server root (and `deploy-admin` runs with `--delete`). Every workflow step that uses one of these paths now stops first if the value is empty or not an absolute path at least two levels deep (for example `/home/u123456789/domains/...`), but check each value before saving anyway.
 
 | Secret | Used by | Value |
 |---|---|---|

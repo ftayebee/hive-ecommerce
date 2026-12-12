@@ -67,5 +67,7 @@ jobs:
         env:
           ADMIN_PATH: ${{ secrets.ADMIN_PATH }}
         run: |
+          : "${ADMIN_PATH:?ADMIN_PATH is empty}"
+          case "$ADMIN_PATH" in /*/*) ;; *) echo "ADMIN_PATH must be an absolute path at least two levels deep"; exit 1;; esac
           echo "::add-mask::$ADMIN_PATH"
           rsync -az --delete admin/.output/public/ "deploy-target:$ADMIN_PATH/"

@@ -98,6 +98,8 @@ jobs:
         env:
           SITE_PATH: ${{ secrets.SITE_PATH }}
         run: |
+          : "${SITE_PATH:?SITE_PATH is empty}"
+          case "$SITE_PATH" in /*/*) ;; *) echo "SITE_PATH must be an absolute path at least two levels deep"; exit 1;; esac
           echo "::add-mask::$SITE_PATH"
           Q=$(printf '%q' "$SITE_PATH")
           ssh deploy-target "cat $Q/.deploy-manifest.json" > old-manifest.json 2>/dev/null || echo '{"files":[]}' > old-manifest.json
@@ -108,13 +110,18 @@ jobs:
         name: Upload the site (additive only)
         env:
           SITE_PATH: ${{ secrets.SITE_PATH }}
-        run: rsync -az .output/public/ "deploy-target:$SITE_PATH/"
+        run: |
+          : "${SITE_PATH:?SITE_PATH is empty}"
+          case "$SITE_PATH" in /*/*) ;; *) echo "SITE_PATH must be an absolute path at least two levels deep"; exit 1;; esac
+          rsync -az .output/public/ "deploy-target:$SITE_PATH/"
 
       - id: remove_stale
         name: Remove files the previous deploy wrote and this one dropped
         env:
           SITE_PATH: ${{ secrets.SITE_PATH }}
         run: |
+          : "${SITE_PATH:?SITE_PATH is empty}"
+          case "$SITE_PATH" in /*/*) ;; *) echo "SITE_PATH must be an absolute path at least two levels deep"; exit 1;; esac
           Q=$(printf '%q' "$SITE_PATH")
           if [ -s stale.txt ]; then
             ssh deploy-target "cd $Q && xargs -r -d '\n' rm -f --" < stale.txt
@@ -130,7 +137,10 @@ jobs:
         name: Upload the new manifest
         env:
           SITE_PATH: ${{ secrets.SITE_PATH }}
-        run: rsync -az new-manifest.json "deploy-target:$SITE_PATH/.deploy-manifest.json"
+        run: |
+          : "${SITE_PATH:?SITE_PATH is empty}"
+          case "$SITE_PATH" in /*/*) ;; *) echo "SITE_PATH must be an absolute path at least two levels deep"; exit 1;; esac
+          rsync -az new-manifest.json "deploy-target:$SITE_PATH/.deploy-manifest.json"
 
       - id: report_success
         name: Report success to the API
