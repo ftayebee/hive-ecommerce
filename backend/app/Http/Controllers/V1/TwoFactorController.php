@@ -10,24 +10,44 @@ use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use PragmaRX\Google2FA\Google2FA;
 
 class TwoFactorController extends Controller
 {
+    /** Wrong login codes allowed per user before verification is locked. */
+    private const MAX_FAILURES = 5;
+
+    private const LOCK_SECONDS = 900;
+
     public function __construct(private Google2FA $google2fa) {}
 
-    /** Verify a code during login. */
+    /** Verify a code during login. Per-user lock after MAX_FAILURES wrong codes (the route throttle is per IP/session). */
     public function verify(Request $request): JsonResponse
     {
         $user = $request->user();
         $data = $request->validate(['code' => ['required', 'string']]);
 
+        $failKey = 'two-factor:failures:'.$user->getKey();
+        $lockKey = 'two-factor:locked:'.$user->getKey();
+        if (Cache::has($lockKey)) {
+            return response()->json(['message' => 'Too many incorrect codes. Two-factor verification is locked for 15 minutes.'], 429);
+        }
+
         if (! $user->hasTwoFactorEnabled() || ! $this->valid($user, $data['code'])) {
+            if ($user->hasTwoFactorEnabled()) {
+                Cache::add($failKey, 0, self::LOCK_SECONDS);
+                if ((int) Cache::increment($failKey) >= self::MAX_FAILURES) {
+                    Cache::put($lockKey, true, self::LOCK_SECONDS);
+                    Cache::forget($failKey);
+                }
+            }
             throw ValidationException::withMessages(['code' => ['The code is invalid.']]);
         }
 
+        Cache::forget($failKey);
         $this->markPassed($request);
 
         return response()->json(['user' => $user->toApiArray()]);

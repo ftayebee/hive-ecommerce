@@ -125,3 +125,40 @@ it('reports twoFactorPassed on /v1/auth/me: false while pending, true after the 
     carryCookies($this, $this->postJson('/v1/auth/two-factor', ['code' => (new Google2FA)->getCurrentOtp($secret)]))->assertOk();
     $this->getJson('/v1/auth/me')->assertOk()->assertJson(['twoFactorEnabled' => true, 'twoFactorPassed' => true]);
 });
+
+it('locks 2FA verification for 15 minutes after 5 wrong codes, even for a correct code', function () {
+    $secret = (new Google2FA)->generateSecretKey();
+    $user = User::factory()->create(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now()]);
+    carryCookies($this, $this->postJson('/v1/auth/login', ['email' => $user->email, 'password' => 'password']))->assertOk();
+
+    for ($i = 0; $i < 5; $i++) {
+        $this->postJson('/v1/auth/two-factor', ['code' => '000000'])->assertStatus(422);
+    }
+
+    $this->postJson('/v1/auth/two-factor', ['code' => (new Google2FA)->getCurrentOtp($secret)])
+        ->assertStatus(429)->assertJson(['message' => 'Too many incorrect codes. Two-factor verification is locked for 15 minutes.']);
+    $this->getJson('/v1/_probe')->assertStatus(403);
+
+    $this->travel(16)->minutes();
+    carryCookies($this, $this->postJson('/v1/auth/two-factor', ['code' => (new Google2FA)->getCurrentOtp($secret)]))->assertOk();
+});
+
+it('a correct 2FA code resets the failure counter', function () {
+    $g = new Google2FA;
+    $secret = $g->generateSecretKey();
+    $user = User::factory()->create(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now()]);
+    carryCookies($this, $this->postJson('/v1/auth/login', ['email' => $user->email, 'password' => 'password']))->assertOk();
+
+    for ($i = 0; $i < 4; $i++) {
+        $this->postJson('/v1/auth/two-factor', ['code' => '000000'])->assertStatus(422);
+    }
+    carryCookies($this, $this->postJson('/v1/auth/two-factor', ['code' => $g->getCurrentOtp($secret)]))->assertOk();
+
+    // Without the reset the counter would already be at 5 after one more failure and lock.
+    for ($i = 0; $i < 5; $i++) {
+        $this->postJson('/v1/auth/two-factor', ['code' => '000000'])->assertStatus(422);
+    }
+    $this->travel(61)->seconds(); // past the route's throttle:10,1 window, still inside the lock
+    $this->postJson('/v1/auth/two-factor', ['code' => '000000'])
+        ->assertStatus(429)->assertJson(['message' => 'Too many incorrect codes. Two-factor verification is locked for 15 minutes.']);
+});
