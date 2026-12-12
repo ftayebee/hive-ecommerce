@@ -23,7 +23,7 @@ class FormSchema
             'title' => ['required', 'string', 'max:120'],
             'submitLabel' => ['required', 'string', 'max:60'],
             'successMessage' => ['present', 'nullable', 'string', 'max:1000'],
-            'redirect' => ['nullable', 'string', 'max:300'],
+            'redirect' => ['nullable', 'string', 'max:300', 'regex:#^/(?!/)[^\s:]*$#'],
             'steps' => ['required', 'array', 'min:1', 'max:10'],
             'steps.*.title' => ['required', 'string', 'max:120'],
             'steps.*.submitLabel' => ['nullable', 'string', 'max:60'],

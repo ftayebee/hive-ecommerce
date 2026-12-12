@@ -67,3 +67,10 @@ it('rejects invalid names, max over 3000 and more than 40 fields', function () {
     $many = array_map(fn ($i) => field(['name' => 'f'.$i]), range(1, 41));
     expect(fn () => FormSchema::validate(baseConfig(['fields' => $many])))->toThrow(ValidationException::class);
 });
+
+it('accepts only same-site redirect paths', function () {
+    expect(FormSchema::validate(baseConfig(['redirect' => '/ok/']))['redirect'])->toBe('/ok/');
+    foreach (['//evil.com', 'javascript:alert(1)', 'https://x.com', '/a b', '/x:y'] as $bad) {
+        expect(fn () => FormSchema::validate(baseConfig(['redirect' => $bad])))->toThrow(ValidationException::class);
+    }
+});

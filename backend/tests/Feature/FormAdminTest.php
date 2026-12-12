@@ -113,3 +113,10 @@ it('refuses to restore a revision belonging to another form', function () {
 
     $this->postJson('/v1/forms/growth-audit/revisions/'.$rev->id.'/restore')->assertNotFound();
 });
+
+it('seeds growth-audit redirect and the service-inquiry store field', function () {
+    expect(Form::where('key', 'growth-audit')->first()->published_data['redirect'])->toBe('/growth-audit/thank-you/');
+    $fields = collect(Form::where('key', 'service-inquiry')->first()->published_data['fields']);
+    expect($fields->pluck('name')->all())->toBe(['name', 'email', 'store', 'message', 'consent']);
+    expect($fields->firstWhere('name', 'store'))->toMatchArray(['label' => 'Store URL or brand', 'required' => false, 'width' => 'full', 'max' => 300]);
+});
