@@ -218,6 +218,29 @@ it('validates against the version the site was built with', function () {
     $this->postJson('/v1/forms/contact/submit', $p)->assertStatus(422);
 });
 
+it('validates a version more than 10 behind against the current published config', function () {
+    $form = Form::where('key', 'contact')->first();
+    $cfg = $form->published_data;
+    for ($v = 2; $v <= 12; $v++) {
+        $form->saveDraft($cfg, $this->admin); // unchanged config, so v1 to v12 all accept the payload
+        $form->publish($this->admin);
+    }
+    $cfg['fields'][] = ['name' => 'phone', 'type' => 'tel', 'label' => 'Phone', 'required' => true,
+        'visible' => true, 'width' => 'full', 'step' => 1];
+    $form->saveDraft($cfg, $this->admin);
+    $form->publish($this->admin);
+    expect($form->fresh()->published_version)->toBe(13);
+
+    // v1 and v2 are 12 and 11 behind: outside the last 10 revisions, so the current (phone required) rules apply.
+    $this->postJson('/v1/forms/contact/submit', validContact(['version' => 1]))
+        ->assertStatus(422)->assertJsonPath('errors.phone', 'Please enter your phone.');
+    $this->postJson('/v1/forms/contact/submit', validContact(['version' => 2]))
+        ->assertStatus(422)->assertJsonPath('errors.phone', 'Please enter your phone.');
+    // v3 is exactly 10 behind: still honoured.
+    $this->postJson('/v1/forms/contact/submit', validContact(['version' => 3]))->assertOk();
+    expect(Submission::sole()->form_version)->toBe(3);
+});
+
 it('ignores unpublished drafts', function () {
     $form = Form::where('key', 'contact')->first();
     $cfg = $form->published_data;
