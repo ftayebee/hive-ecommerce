@@ -39,6 +39,16 @@ deploy/hive-config.sample.php   Form endpoint configuration template
 tools/                    shoot.mjs (Playwright screenshots), qa-e2e.mjs (19 end-to-end checks), make-poster.mjs, bake-land.mjs, sheet.mjs, php-router, mock webhook
 ```
 
+### Three apps in one repo
+
+| App | Folder | Address | Local dev |
+|---|---|---|---|
+| Marketing site (Nuxt 4, static) | `/` | https://hiveecommerce.com | `npm run dev` (port 3000) |
+| API (Laravel 13, Sanctum, MySQL) | `backend/` | https://api.hiveecommerce.com | `php artisan serve` (port 8000), `php artisan test` |
+| Admin (Nuxt 4 SPA) | `admin/` | https://admin.hiveecommerce.com | `npm run dev` in `admin/` (port 3100), `npm run test` |
+
+The site's three lead forms render from the published form config (`GET /v1/export`, fetched at build time by `tools/fetch-export.mjs`) and post to the API. GitHub Actions (`.github/workflows`) test, build and deploy all three. Server setup, secrets, cutover and rollback: `docs/deploy/ADMIN-PHASE1-RUNBOOK.md`.
+
 ## 2. Architecture decisions
 
 | Decision | Why |
