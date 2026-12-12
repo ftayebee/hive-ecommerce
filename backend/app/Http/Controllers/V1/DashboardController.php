@@ -4,6 +4,7 @@ namespace App\Http\Controllers\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SubmissionResource;
+use App\Models\Deployment;
 use App\Models\Form;
 use App\Models\Submission;
 use Illuminate\Http\JsonResponse;
@@ -35,7 +36,7 @@ class DashboardController extends Controller
             'latestSubmissions' => Submission::orderByDesc('created_at')->orderByDesc('id')->limit(5)->get()
                 ->map(fn (Submission $s) => SubmissionResource::toRow($s))->all(),
             'pendingDrafts' => Form::withDrafts()->count(),
-            'lastDeployment' => null, // filled in by Task 8
+            'lastDeployment' => Deployment::orderByDesc('id')->first()?->toApiArray(),
         ]);
     }
 }

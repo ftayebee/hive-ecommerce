@@ -18,6 +18,9 @@ class NotifyDeployment
         try {
             $d = $event->deployment;
             $status = (string) $d->status;
+            if ($status === 'success') { // Deployment stores 'success'; the notification event is deploy.succeeded
+                $status = 'succeeded';
+            }
             if (! in_array($status, ['succeeded', 'failed'], true)) {
                 return;
             }

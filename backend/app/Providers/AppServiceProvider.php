@@ -2,9 +2,14 @@
 
 namespace App\Providers;
 
+use App\Events\DeploymentFinished;
+use App\Listeners\NotifyDeployment;
+use App\Publishing\PublishesSite;
+use App\Publishing\PublishService;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(\App\Publishing\PublishesSite::class, \App\Publishing\NullPublisher::class);
+        $this->app->bind(PublishesSite::class, PublishService::class);
     }
 
     /**
@@ -23,6 +28,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // NotifyDeployment is duck-typed (handle(object)), so it is not auto-discovered.
+        Event::listen(DeploymentFinished::class, NotifyDeployment::class);
+
         ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim(config('hive.admin_url'), '/')
             .'/reset-password?token='.$token.'&email='.urlencode($user->getEmailForPasswordReset()));
 

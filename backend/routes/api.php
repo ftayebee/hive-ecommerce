@@ -2,8 +2,12 @@
 
 use App\Http\Controllers\V1\AuthController;
 use App\Http\Controllers\V1\DashboardController;
+use App\Http\Controllers\V1\DeploymentController;
+use App\Http\Controllers\V1\DraftsController;
+use App\Http\Controllers\V1\ExportController;
 use App\Http\Controllers\V1\FormController;
 use App\Http\Controllers\V1\NotificationChannelController;
+use App\Http\Controllers\V1\PublishController;
 use App\Http\Controllers\V1\SubmissionController;
 use App\Http\Controllers\V1\SubmitController;
 use App\Http\Controllers\V1\TwoFactorController;
@@ -13,6 +17,11 @@ Route::prefix('v1')->group(function () {
     Route::get('/health', fn () => response()->json(['ok' => true]));
 
     Route::post('/forms/{key}/submit', SubmitController::class);
+
+    // Machine endpoints (no session): build export (bearer token) and build status callback (HMAC).
+    Route::get('/export', ExportController::class)->middleware('throttle:30,1');
+    Route::post('/deployments/{deployment}/status', [DeploymentController::class, 'status'])
+        ->whereNumber('deployment')->middleware('throttle:60,1');
 
     Route::prefix('auth')->group(function () {
         Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
@@ -49,8 +58,14 @@ Route::prefix('v1')->group(function () {
         Route::delete('/submissions/{submission}', [SubmissionController::class, 'destroy'])->whereNumber('submission');
 
         Route::get('/dashboard', DashboardController::class);
+        Route::get('/drafts', DraftsController::class);
+
+        Route::get('/deployments', [DeploymentController::class, 'index']);
+        Route::get('/deployments/current', [DeploymentController::class, 'current']);
 
         Route::middleware('role:admin')->group(function () {
+            Route::post('/publish', PublishController::class);
+
             Route::get('/notification-channels', [NotificationChannelController::class, 'index']);
             Route::post('/notification-channels', [NotificationChannelController::class, 'store']);
             Route::patch('/notification-channels/{channel}', [NotificationChannelController::class, 'update'])->whereNumber('channel');

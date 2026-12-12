@@ -4,6 +4,7 @@ use App\Models\Form;
 use App\Models\User;
 use App\Publishing\PublishesSite;
 use Database\Seeders\FormSeeder;
+use Illuminate\Support\Facades\Http;
 
 function formConfig(string $title = 'Contact'): array
 {
@@ -23,6 +24,9 @@ function formConfig(string $title = 'Contact'): array
 }
 
 beforeEach(function () {
+    // Form publish now goes through the real PublishService and dispatches to GitHub.
+    config(['hive.github.token' => 'ghp_test']);
+    Http::fake(['api.github.com/*' => Http::response(null, 204)]);
     $this->seed(FormSeeder::class);
     $this->editor = User::factory()->create(['role' => 'editor']);
 });
@@ -65,6 +69,8 @@ it('publish moves draft to published and requests a site publish', function () {
 it('editor can publish', function () {
     $this->actingAs($this->editor)->putJson('/v1/forms/contact/draft', ['config' => formConfig()])->assertOk();
     $this->actingAs($this->editor)->postJson('/v1/forms/contact/publish')->assertOk();
+    expect(App\Models\Deployment::sole()->reason)->toBe('Form contact published');
+    Http::assertSentCount(1);
 });
 
 it('cannot delete a built-in form', function () {

@@ -7,7 +7,8 @@ use App\Models\User;
 interface PublishesSite
 {
     /**
-     * Ask for a site rebuild. Declared `?object` so it autoloads before the Deployment model exists (Task 8).
+     * Ask for a site rebuild. Declared `?object` so test doubles need not build a Deployment;
+     * PublishService narrows the return type to ?Deployment.
      *
      * @return \App\Models\Deployment|null
      */
