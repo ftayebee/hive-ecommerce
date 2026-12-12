@@ -20,7 +20,7 @@ class NotificationChannel extends Model
     public const EVENTS = ['submission.created', 'deploy.failed', 'deploy.succeeded', 'login.new_device'];
 
     /** Config keys that are secrets and never leave the API in full. */
-    public const SECRET_KEYS = ['password', 'bot_token', 'secret', 'webhook_url'];
+    public const SECRET_KEYS = ['password', 'bot_token', 'secret', 'webhook_url', 'url'];
 
     protected $guarded = [];
 

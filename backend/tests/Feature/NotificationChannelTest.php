@@ -263,3 +263,25 @@ it('accepts a numeric telegram chat_id', function () {
 
     expect(NotificationChannel::find($id)->config['chat_id'])->toBe('-100123');
 });
+
+it('masks the generic webhook url and keeps it on a masked PATCH', function () {
+    $c = NotificationChannel::factory()->create(['config' => ['url' => 'https://hooks.zapier.com/hooks/catch/123/tokenabcd', 'secret' => null]]);
+
+    $raw = actingAdmin($this)->getJson('/v1/notification-channels')->assertOk()->getContent();
+    expect($raw)->not->toContain('tokenabcd')->toContain('••••abcd');
+
+    actingAdmin($this)->patchJson("/v1/notification-channels/{$c->id}", ['name' => 'Zap', 'config' => ['url' => '••••abcd']])->assertOk();
+    expect($c->refresh()->config['url'])->toBe('https://hooks.zapier.com/hooks/catch/123/tokenabcd');
+});
+
+it('redacts the webhook url from failed_jobs when an error echoes it', function () {
+    config(['queue.default' => 'database']);
+    Http::fake(['*' => fn () => throw new Illuminate\Http\Client\ConnectionException(
+        'cURL error 6: Could not resolve host for https://hooks.zapier.com/hooks/catch/123/tokenabcd')]);
+    NotificationChannel::factory()->create(['config' => ['url' => 'https://hooks.zapier.com/hooks/catch/123/tokenabcd', 'secret' => null]]);
+
+    $this->postJson('/v1/forms/contact/submit', validContact())->assertOk();
+    $this->artisan('queue:work --stop-when-empty --tries=3')->run();
+
+    expect(DB::table('failed_jobs')->pluck('exception')->implode("\n"))->toContain('Could not resolve host')->not->toContain('tokenabcd');
+});
