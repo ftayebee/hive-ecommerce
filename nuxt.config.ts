@@ -62,9 +62,9 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       siteUrl: SITE_URL,
-      /** Absolute or relative URL of the PHP form endpoint (see public/api/submit.php) */
-      formEndpoint: process.env.NUXT_PUBLIC_FORM_ENDPOINT || '/api/submit.php',
-      /** Optional Cloudflare Turnstile site key — leave empty to disable */
+      /** Base URL of the Laravel API that receives form submissions (public, no secrets) */
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'https://api.hiveecommerce.com',
+      /** Optional Cloudflare Turnstile site key — falls back to the site export's setting */
       turnstileSiteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY || '',
       /** Optional analytics */
       gaId: process.env.NUXT_PUBLIC_GA_ID || '',

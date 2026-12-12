@@ -24,7 +24,7 @@ app/
     blocks/               PageHead, CtaGrow, FaqChapter, ServiceRow, LegalPage
     home/                 Homepage chapters (Hero, Practice, Ecosystem, Services, Process, Work, Proof, Why, Cta)
     work/                 WorkTile (displacement hover), WorkVisual (generated demo art)
-    form/                 AuditForm (2-step), ContactForm, FormField, FormShell
+    form/                 LeadForm (renders any published form from the export), FormField, FormShell
   composables/            usePageSeo (meta/OG/canonical/breadcrumb schema), useLeadForm, useGsap (lazy)
   plugins/                motion.client (reveals + lazy Lenis/GSAP), analytics.client (opt-in)
   data/                   ALL editable content (see §5)
@@ -165,7 +165,7 @@ Copy `.env.example` to `.env`. All values are applied at build time.
 | Variable | Default | Purpose |
 |---|---|---|
 | `NUXT_PUBLIC_SITE_URL` | `https://hiveecommerce.com` | Canonicals, sitemap, OG URLs |
-| `NUXT_PUBLIC_FORM_ENDPOINT` | `/api/submit.php` | Where forms POST |
+| `NUXT_PUBLIC_API_BASE` | `https://api.hiveecommerce.com` | API that receives form submissions |
 | `NUXT_PUBLIC_TURNSTILE_SITE_KEY` | empty | Enables a Cloudflare Turnstile widget on forms |
 | `NUXT_PUBLIC_GA_ID` | empty | Loads GA4 (add a consent banner first for UK/EU traffic) |
 | `NUXT_PUBLIC_PLAUSIBLE_DOMAIN` | empty | Loads Plausible (cookieless) |
@@ -188,7 +188,7 @@ Server-side form settings (email, SMTP, webhook, Turnstile secret) live in **`hi
 
 **Updates:** edit content, run `npm run generate`, and re-upload `public_html` (delete old `_nuxt/` files first, or sync with deletion).
 
-**Alternative hosts:** Netlify, Vercel or Cloudflare Pages can serve `.output/public`. Forms then need a PHP-capable endpoint (set `NUXT_PUBLIC_FORM_ENDPOINT`) or a port of `submit.php` to a serverless function.
+**Alternative hosts:** Netlify, Vercel or Cloudflare Pages can serve `.output/public`. Forms post to the Laravel API (`NUXT_PUBLIC_API_BASE`), so the host only needs to serve static files.
 
 ## 8. Performance and accessibility budget
 

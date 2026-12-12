@@ -7,11 +7,12 @@
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build",
-    "generate": "nuxt generate",
+    "generate": "node tools/fetch-export.mjs && nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "typecheck": "vue-tsc -b --noEmit",
-    "business-inputs": "node tools/business-inputs.mjs"
+    "business-inputs": "node tools/business-inputs.mjs",
+    "test:tools": "node --test tools"
   },
   "engines": {
     "node": ">=22.5"
