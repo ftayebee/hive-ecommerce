@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureActive;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureTwoFactor;
+use App\Http\Middleware\TrustProxiesFromConfig;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,10 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $proxies = trim((string) env('HIVE_TRUSTED_PROXIES', ''));
-        if ($proxies !== '') {
-            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
-        }
+        $middleware->replace(\Illuminate\Http\Middleware\TrustProxies::class, TrustProxiesFromConfig::class);
         $middleware->statefulApi();
         $middleware->alias([
             'two-factor' => EnsureTwoFactor::class,

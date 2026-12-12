@@ -14,6 +14,8 @@ return [
     ],
     // Trust the CF-Connecting-IP header for the client IP (only when the API is behind Cloudflare).
     'trust_cf_ip' => (bool) env('HIVE_TRUST_CF_IP', false),
+    // Trusted proxy IPs for X-Forwarded-For: comma list, or * ; empty = none.
+    'trusted_proxies' => env('HIVE_TRUSTED_PROXIES', ''),
     'turnstile' => [
         'site_key' => env('HIVE_TURNSTILE_SITE_KEY'),
         'secret' => env('HIVE_TURNSTILE_SECRET'),

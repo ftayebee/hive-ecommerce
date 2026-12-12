@@ -94,6 +94,23 @@ it('ignores a spoofed CF-Connecting-IP when not trusted', function () {
     $this->withHeader('CF-Connecting-IP', '8.8.8.8')->postJson('/v1/forms/contact/submit', validContact(['message' => 'Another long message here.']))->assertStatus(429);
 });
 
+it('follows X-Forwarded-For only when trusted proxies are configured', function () {
+    config(['hive.trusted_proxies' => '*']);
+    foreach (range(1, 5) as $i) {
+        $this->withHeader('X-Forwarded-For', '5.5.5.5')->postJson('/v1/forms/contact/submit', validContact(['message' => "Message number $i about growth."]))->assertOk();
+    }
+    $this->withHeader('X-Forwarded-For', '5.5.5.5')->postJson('/v1/forms/contact/submit', validContact(['message' => 'Another long message here.']))->assertStatus(429);
+    $this->withHeader('X-Forwarded-For', '6.6.6.6')->postJson('/v1/forms/contact/submit', validContact(['message' => 'Another long message here.']))->assertOk();
+});
+
+it('ignores X-Forwarded-For when no trusted proxies are configured', function () {
+    config(['hive.trusted_proxies' => '']);
+    foreach (range(1, 5) as $i) {
+        $this->withHeader('X-Forwarded-For', "7.7.7.$i")->postJson('/v1/forms/contact/submit', validContact(['message' => "Message number $i about growth."]))->assertOk();
+    }
+    $this->withHeader('X-Forwarded-For', '8.8.8.8')->postJson('/v1/forms/contact/submit', validContact(['message' => 'Another long message here.']))->assertStatus(429);
+});
+
 it('a duplicate does not consume a rate limit slot', function () {
     foreach (range(1, 4) as $i) {
         $this->postJson('/v1/forms/contact/submit', validContact(['message' => "Message number $i about growth."]))->assertOk();
