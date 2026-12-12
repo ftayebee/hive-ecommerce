@@ -60,3 +60,19 @@ function carryCookies(mixed $test, mixed $response): mixed
 
     return $response;
 }
+
+/** A valid public `contact` form payload (version 1, long enough elapsed, empty honeypot). */
+function validContact(array $over = []): array
+{
+    return array_replace([
+        'name' => 'Ada Lovelace',
+        'email' => 'ada@example.com',
+        'company' => 'Analytical Co',
+        'message' => 'I would like to talk about growing our Amazon business.',
+        'consent' => true,
+        'website' => '',
+        'elapsed' => 5000,
+        'version' => 1,
+        'page' => '/contact',
+    ], $over);
+}
