@@ -10,19 +10,25 @@ export interface StageState {
   o: { x: number; y: number; s: number; amp: number; freq: number; twist: number; cell: number; glow: number; a: number; form: number; seed: number }
   p: { spread: number; cluster: number; a: number }
   g: { a: number; x: number; y: number; s: number; rotY: number; rotX: number }
+  /** the hive: honeycomb field (home) */
+  h: { a: number; x: number; y: number; s: number; tilt: number; spin: number; amp: number }
   ink: number
 }
 type Partial2<T> = { [K in keyof T]?: T[K] extends object ? Partial<T[K]> : T[K] }
 type Preset = Partial2<StageState> & { m?: Partial2<StageState> }
 
-export interface StageContext { form: number; seed: number }
+export interface StageContext { form: number; seed: number; scene?: 'organism' | 'hive' }
 
 const BASE: StageState = {
   o: { x: 0, y: 0, s: 1, amp: 0.32, freq: 0.85, twist: 0, cell: 2.3, glow: 0.55, a: 1, form: 0, seed: 0 },
   p: { spread: 1, cluster: 0, a: 1 },
   g: { a: 0, x: 0.4, y: 0, s: 1, rotY: 1.2, rotX: 0.45 },
+  h: { a: 0, x: 0, y: -0.7, s: 1, tilt: 0.95, spin: 0, amp: 1 },
   ink: 0,
 }
+
+// The home page runs on the hive; the organism stays hidden there.
+const OFF = { o: { a: 0, s: 0.2, y: 1.2 } }
 
 const PRESETS: Record<string, (c: StageContext) => Preset> = {
   // Home
@@ -36,7 +42,16 @@ const PRESETS: Record<string, (c: StageContext) => Preset> = {
   proof: () => ({ o: { x: 0.72, y: -0.45, s: 0.55, amp: 0.2, freq: 0.6, cell: 1.8, glow: 0.4, form: 7 }, p: { a: 0.4 }, m: { o: { x: 0.6, y: 0.82, s: 0.26 } } }),
   manifesto: () => ({ o: { x: 0.9, y: -0.82, s: 0.3, amp: 0.45, twist: 0.6, glow: 0.7 }, p: { spread: 1.4 }, m: { o: { x: -0.6, y: 0.82, s: 0.28 } } }),
   cta: () => ({ o: { x: 0, y: 0.05, s: 1.3, amp: 0.4, freq: 1, twist: 0.3, cell: 2.6, glow: 1.25 }, p: { spread: 2.4 }, ink: 1, m: { o: { y: 0.5, s: 1.1 } } }),
-  footer: () => ({ o: { x: 0, y: -1.4, s: 1.2, amp: 0.4, glow: 1, a: 1 }, p: { spread: 2.4, a: 0.6 }, ink: 1 }),
+  footer: (c) => c.scene === 'hive'
+    ? ({ ...OFF, p: { a: 0 }, h: { a: 0.7, y: -1.35, s: 1.2, tilt: 1.15, spin: 0.9, amp: 0.8 }, ink: 1 })
+    : ({ o: { x: 0, y: -1.4, s: 1.2, amp: 0.4, glow: 1, a: 1 }, p: { spread: 2.4, a: 0.6 }, ink: 1 }),
+  // Home (hive scene)
+  hxHero: () => ({ ...OFF, p: { a: 0.4, spread: 2.2 }, h: { a: 1, y: -0.95, s: 1.08, tilt: 1.04, amp: 1 }, m: { h: { y: -0.74, s: 0.95, tilt: 1.08 } } }),
+  hxIdea: () => ({ ...OFF, p: { a: 0 }, h: { a: 1, y: -1.32, s: 1.2, tilt: 1.14, spin: 0.35, amp: 0.8 }, ink: 1, m: { h: { y: -1.1, s: 1 } } }),
+  hxLight: () => ({ ...OFF, p: { a: 0 }, h: { a: 0, y: -1.6, s: 1.1, tilt: 1.2 } }),
+  hxGlobe: () => ({ ...OFF, p: { a: 0 }, g: { a: 1, x: 0.44, y: -0.02, s: 1.02, rotY: 1.25, rotX: 0.5 }, m: { g: { x: 0, y: 0.5, s: 0.95 } } }),
+  hxPanel: () => ({ ...OFF, p: { a: 0 }, h: { a: 0.85, y: -1.25, s: 1.25, tilt: 1.2, spin: -0.3, amp: 0.7 }, ink: 1 }),
+  hxCta: () => ({ ...OFF, p: { a: 0 }, h: { a: 1, y: -0.98, s: 1.15, tilt: 1.08, spin: 0.6, amp: 1.25 }, ink: 1, m: { h: { y: -0.8, s: 0.95 } } }),
   // Inner pages
   pageHero: (c) => ({ o: { x: 0.76, y: 0.1, s: 0.74, form: c.form, seed: c.seed, amp: 0.3 }, m: { o: { x: 0.58, y: 0.74, s: 0.44 } } }),
   pageHeroInk: (c) => ({ o: { x: 0.76, y: 0.1, s: 0.74, form: c.form, seed: c.seed, amp: 0.3, glow: 1 }, ink: 1, m: { o: { x: 0.58, y: 0.74, s: 0.44 } } }),
@@ -68,8 +83,8 @@ export function resolveState(name: string, ctx: StageContext, mobile: boolean): 
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 export function mixState(a: StageState, b: StageState, t: number): StageState {
-  const out: any = { o: {}, p: {}, g: {}, ink: lerp(a.ink, b.ink, t) }
-  for (const grp of ['o', 'p', 'g'] as const) {
+  const out: any = { o: {}, p: {}, g: {}, h: {}, ink: lerp(a.ink, b.ink, t) }
+  for (const grp of ['o', 'p', 'g', 'h'] as const) {
     for (const k in a[grp]) out[grp][k] = lerp((a[grp] as any)[k], (b[grp] as any)[k], t)
   }
   // discrete: form switches at the midpoint (the shader morph smooths it)

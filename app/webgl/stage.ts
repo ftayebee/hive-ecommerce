@@ -1,7 +1,8 @@
-import { Clock, Matrix4, PerspectiveCamera, Raycaster, Scene, Sphere, Vector2, Vector3, WebGLRenderer } from 'three'
+import { Clock, Matrix4, PerspectiveCamera, Plane, Ray, Raycaster, Scene, Sphere, Vector2, Vector3, WebGLRenderer } from 'three'
 import { createOrganism } from './organism'
 import { createPollen } from './pollen'
 import { createGlobe, MARKETS } from './globe'
+import { createHive } from './hive'
 import type { StageState } from './states'
 
 export type Tier = 'high' | 'mid' | 'low'
@@ -25,6 +26,7 @@ export class Stage {
   organism: ReturnType<typeof createOrganism>
   pollen: ReturnType<typeof createPollen>
   globe: ReturnType<typeof createGlobe>
+  hive: ReturnType<typeof createHive>
   cur: StageState | null = null
   target: StageState | null = null
   mobile: boolean
@@ -43,6 +45,11 @@ export class Stage {
   private formMix = 1
   private frameHooks = new Set<(s: Stage) => void>()
   private dirty = true
+  private hivePush = 0
+  private hiveIntro = 0
+  private hiveRay = new Ray()
+  private floor = new Plane(new Vector3(0, 1, 0), 0)
+  private hiveHit = new Vector3()
 
   constructor(public canvas: HTMLCanvasElement, public tier: Tier) {
     this.mobile = tier === 'mid'
@@ -55,10 +62,12 @@ export class Stage {
     this.pollen = createPollen(tier === 'high' ? 320 : tier === 'low' ? 200 : 120)
     this.pollen.uniforms.uSize.value = this.mobile ? 22 : 28
     this.globe = createGlobe({ mobile: this.mobile })
-    this.scene.add(this.organism.mesh, this.pollen.points, this.globe.group)
+    this.hive = createHive(tier === 'high' ? { cols: 56, rows: 34 } : tier === 'low' ? { cols: 44, rows: 28 } : { cols: 34, rows: 30 })
+    this.scene.add(this.organism.mesh, this.pollen.points, this.globe.group, this.hive.group)
     this.resize()
     addEventListener('resize', this.resize)
     addEventListener('pointermove', this.onPointer, { passive: true })
+    addEventListener('pointerdown', this.onPointerDown, { passive: true })
     document.addEventListener('visibilitychange', this.onVisibility)
   }
 
@@ -73,11 +82,32 @@ export class Stage {
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
+    this.hive.uniforms.uDpr.value = this.renderer.getPixelRatio()
+    this.hive.uniforms.uViewH.value = h
     this.dirty = true
   }
 
   onPointer = (e: PointerEvent) => {
     this.pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1)
+  }
+
+  /** Click on empty page space sends a growth shockwave through the hive. */
+  onPointerDown = (e: PointerEvent) => {
+    if (!this.hive.group.visible || (this.cur?.h.a ?? 0) < 0.5) return
+    if ((e.target as HTMLElement | null)?.closest?.('a,button,input,select,textarea,label,[role="button"],[data-no-shock]')) return
+    const ptr = new Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1)
+    if (!this.hiveLocalHit(ptr)) return
+    this.hive.uniforms.uShock.value.set(this.hiveHit.x, this.hiveHit.z, this.clock.elapsedTime)
+  }
+
+  /** Intersect the pointer ray with the hive floor, in the hive's local space. */
+  private hiveLocalHit(ptr: Vector2) {
+    this.ray.setFromCamera(ptr, this.camera)
+    this.hive.group.updateMatrixWorld()
+    this.inv.copy(this.hive.group.matrixWorld).invert()
+    this.hiveRay.copy(this.ray.ray).applyMatrix4(this.inv)
+    const ok = !!this.hiveRay.intersectPlane(this.floor, this.hiveHit)
+    return ok && Math.abs(this.hiveHit.x) < this.hive.extent.w && Math.abs(this.hiveHit.z) < this.hive.extent.d
   }
 
   onVisibility = () => { document.hidden ? this.stop() : this.start() }
@@ -88,6 +118,18 @@ export class Stage {
     if (s.g.a > 0.01) this.globe.load()
     this.dirty = true
     if (this.reduced) this.renderOnce()
+  }
+
+  /** Screen rects (CSS px) of up to two dark panels: the hive renders as ink inside them. */
+  /** Read every frame (before rendering) so the ink mask never lags the scrolled DOM. */
+  panelSource: (() => { x: number; y: number; w: number; h: number; r: number }[]) | null = null
+
+  setPanels(rects: { x: number; y: number; w: number; h: number; r: number }[]) {
+    const u = this.hive.uniforms
+    const [a, b] = rects
+    u.uPanelA.value.set(a?.x ?? 0, a?.y ?? 0, a?.w ?? 0, a?.h ?? 0)
+    u.uPanelB.value.set(b?.x ?? 0, b?.y ?? 0, b?.w ?? 0, b?.h ?? 0)
+    u.uPanelR.value.set(a?.r ?? 0, b?.r ?? 0)
   }
 
   onFrame(fn: (s: Stage) => void) { this.frameHooks.add(fn); return () => this.frameHooks.delete(fn) }
@@ -126,7 +168,7 @@ export class Stage {
     const c = this.cur, g = this.target
     const k = snap ? 1 : 1 - Math.pow(0.0025, dt) // frame-rate independent damping
     const L = (a: number, b: number) => a + (b - a) * k
-    for (const grp of ['o', 'p', 'g'] as const) {
+    for (const grp of ['o', 'p', 'g', 'h'] as const) {
       for (const key in g[grp]) {
         if (key === 'form' || key === 'seed') continue
         ;(c[grp] as any)[key] = L((c[grp] as any)[key], (g[grp] as any)[key])
@@ -183,6 +225,23 @@ export class Stage {
       this.globe.update(t, dt, c.ink)
     }
 
+    // hive
+    const hh = c.h, hu = this.hive.uniforms
+    this.hive.group.visible = hh.a > 0.01
+    if (this.hive.group.visible) {
+      if (this.panelSource) this.setPanels(this.panelSource())
+      this.hiveIntro = snap ? 1 : Math.min(1, this.hiveIntro + dt * 0.42)
+      this.hive.group.position.set(hh.x * w, hh.y * h, 0)
+      this.hive.group.scale.setScalar(hh.s * unit * 0.27)
+      this.hive.group.rotation.set(hh.tilt + this.pointer.y * 0.03, hh.spin + Math.sin(t * 0.05) * 0.06 + this.pointer.x * 0.05, 0)
+      const got = this.hiveLocalHit(this.pointer)
+      if (got) hu.uPointer.value.set(this.hiveHit.x, this.hiveHit.z)
+      this.hivePush += ((got ? 1 : 0) - this.hivePush) * (snap ? 1 : 0.05)
+      hu.uPush.value = this.hivePush
+      hu.uTime.value = t; hu.uAmp.value = hh.amp; hu.uAlpha.value = hh.a
+      hu.uIntro.value = this.reduced ? 1 : this.hiveIntro
+    }
+
     // subtle camera parallax
     this.camera.position.x += (this.pointer.x * 0.22 - this.camera.position.x) * 0.05
     this.camera.position.y += (this.pointer.y * 0.14 - this.camera.position.y) * 0.05
@@ -196,6 +255,7 @@ export class Stage {
     this.stop()
     removeEventListener('resize', this.resize)
     removeEventListener('pointermove', this.onPointer)
+    removeEventListener('pointerdown', this.onPointerDown)
     document.removeEventListener('visibilitychange', this.onVisibility)
     this.scene.traverse((obj: any) => { obj.geometry?.dispose?.(); obj.material?.dispose?.() })
     this.renderer.dispose()

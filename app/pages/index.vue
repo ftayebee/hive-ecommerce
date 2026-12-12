@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { homeFaqs } from '~/data/faqs'
 
-useStageContext({ form: 'organism', seed: 0 })
-useHead({ link: [{ rel: 'preload', as: 'image', href: '/organism-poster.webp', type: 'image/webp', fetchpriority: 'high' }] })
+useStageContext({ form: 'organism', seed: 0, scene: 'hive' })
+useHead({
+  htmlAttrs: { class: 'home-hx' },
+  link: [{ rel: 'preload', as: 'font', type: 'font/woff2', href: '/fonts/inter-var-latin.woff2', crossorigin: '' }],
+})
 usePageSeo({
   title: 'Hive Ecommerce: eCommerce Growth Agency for Amazon & Walmart',
   description: 'Hive Ecommerce grows brands on Amazon, Walmart and global marketplaces with connected strategy, advertising, creative, technology and operations.',
@@ -17,22 +20,34 @@ useSchemaOrg([{
 </script>
 
 <template>
-  <div>
+  <div class="hx">
     <HomeHero />
-    <HomePractice />
-    <HomeEcosystem />
+    <HomeIdea />
+    <HomeMarquee />
     <HomeServices />
+    <HomeEcosystem />
+    <HomeCompare />
     <HomeProcess />
     <HomeWork />
+    <HomeStages />
     <HomeProof />
     <HomeWhy />
-    <section data-stage="quiet" data-index="Questions" class="sy wrap grid gap-12 md:grid-cols-12" aria-labelledby="faq-h">
-      <div class="md:col-span-4">
-        <p class="kicker mb-6" data-reveal>FAQ</p>
-        <UiRise id="faq-h" text="Questions,|*answered.*" class="d-md" accent="text-deep" />
+    <section data-stage="hxLight" data-index="Questions" class="hx-sy" aria-labelledby="faq-h">
+      <div class="mx-auto grid max-w-[1240px] gap-12 px-6 sm:px-10 lg:grid-cols-12">
+        <div class="lg:col-span-4">
+          <p class="hx-eyebrow hx-eyebrow-dot" data-reveal>FAQ</p>
+          <HomeHxTitle id="faq-h" text="Questions,|*Answered.*" class="hx-h2 mt-6" />
+          <p class="hx-lede mt-5" data-reveal>Can’t find what you need? <NuxtLink to="/contact/" class="font-semibold text-leaf underline underline-offset-4">Ask us directly.</NuxtLink></p>
+        </div>
+        <div class="hx-faq lg:col-span-8"><UiFaq :items="homeFaqs" /></div>
       </div>
-      <div class="md:col-span-8"><UiFaq :items="homeFaqs" /></div>
     </section>
     <HomeCta />
   </div>
 </template>
+
+<style scoped>
+.hx-faq :deep(.d-sm) { font-weight: 600; letter-spacing: -.02em; color: var(--color-navy); font-size: clamp(1.1rem, 1.5vw, 1.35rem); }
+.hx-faq :deep(ol), .hx-faq :deep(li) { border-color: var(--color-line); }
+.hx-faq :deep(.lede) { font-size: 1.02rem; }
+</style>

@@ -1,23 +1,28 @@
 <script setup lang="ts">
 /**
- * Top bar: logo · live section readout (what you're looking at) · CTA · menu.
- * Inverts automatically over ink chapters (html.tone-ink).
+ * Floating pill navigation: logo · primary links · CTA · menu (small screens).
+ * Hides on scroll down, returns on scroll up; gains a stronger shadow once scrolled.
  */
 const open = defineModel<boolean>('open', { default: false })
-const label = ref('')
 const hidden = ref(false)
+const scrolled = ref(false)
 let last = 0
 const route = useRoute()
+const links = [
+  { label: 'Services', to: '/services/' },
+  { label: 'Work', to: '/work/' },
+  { label: 'Industries', to: '/industries/' },
+  { label: 'Insights', to: '/insights/' },
+  { label: 'About', to: '/about/' },
+  { label: 'Contact', to: '/contact/' },
+]
+const isActive = (to: string) => route.path === to || (to !== '/' && route.path.startsWith(to))
 
 function read() {
-  const els = Array.from(document.querySelectorAll<HTMLElement>('[data-index]'))
-  const c = innerHeight * 0.45
-  let cur: HTMLElement | undefined
-  for (const el of els) if (el.getBoundingClientRect().top <= c) cur = el
-  const i = cur ? els.indexOf(cur) : -1
-  label.value = cur ? `${String(i + 1).padStart(2, '0')} — ${cur.dataset.index}` : ''
   const y = scrollY
-  hidden.value = y > 500 && y > last && !open.value
+  hidden.value = y > 600 && y > last + 2 && !open.value
+  if (y < last - 2 || y < 600) hidden.value = false
+  scrolled.value = y > 24
   last = y
 }
 onMounted(() => { read(); addEventListener('scroll', read, { passive: true }) })
@@ -26,34 +31,38 @@ watch(() => route.fullPath, () => { open.value = false; requestAnimationFrame(re
 </script>
 
 <template>
-  <header class="topbar fixed inset-x-0 top-0 z-50 transition-[transform,color] duration-700 ease-(--ease-organic)" :class="[hidden ? '-translate-y-full' : '', open ? 'text-bone' : 'text-ink']">
-    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bone">Skip to content</a>
-    <div class="gx flex h-(--bar) items-center justify-between gap-6">
+  <header class="topbar pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-transform duration-700 ease-(--ease-organic) sm:px-5 sm:pt-4" :class="hidden ? '-translate-y-[130%]' : ''">
+    <a href="#main" class="pointer-events-auto sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bone">Skip to content</a>
+    <div
+      class="pointer-events-auto mx-auto flex h-[60px] max-w-[1240px] items-center justify-between gap-4 rounded-full bg-white/90 pl-5 pr-2 font-[Inter_Variable,Inter,sans-serif] text-navy backdrop-blur-xl transition-shadow duration-500 sm:pl-6"
+      :class="scrolled || open ? 'shadow-[0_0_0_1px_rgb(19_37_58/.08),0_18px_40px_-20px_rgb(19_37_58/.35)]' : 'shadow-[0_0_0_1px_rgb(19_37_58/.07),0_10px_30px_-22px_rgb(19_37_58/.3)]'"
+    >
       <SiteLogo />
-      <p class="meta pointer-events-none absolute left-1/2 hidden -translate-x-1/2 uppercase tabular-nums lg:block" aria-hidden="true">
-        <Transition mode="out-in" enter-active-class="transition duration-500" enter-from-class="opacity-0 translate-y-2" leave-active-class="transition duration-200" leave-to-class="opacity-0 -translate-y-2">
-          <span :key="label" class="inline-block">{{ open ? 'Menu' : label }}</span>
-        </Transition>
-      </p>
+      <nav aria-label="Main" class="hidden lg:block">
+        <ul class="flex items-center gap-1">
+          <li v-for="l in links" :key="l.to">
+            <NuxtLink
+              :to="l.to" class="relative rounded-full px-3.5 py-2 text-[.92rem] font-medium transition-colors hover:text-navy"
+              :class="isActive(l.to) ? 'text-navy' : 'text-slate'"
+            >
+              {{ l.label }}
+              <span class="absolute inset-x-3.5 -bottom-0.5 h-[2px] origin-left rounded-full bg-chloro transition-transform duration-500 ease-(--ease-organic)" :class="isActive(l.to) ? 'scale-x-100' : 'scale-x-0'" />
+            </NuxtLink>
+          </li>
+        </ul>
+      </nav>
       <div class="flex items-center gap-2">
-        <UiBtn to="/growth-audit/" size="sm" :variant="open ? 'chloro' : 'solid'" class="topbar-cta max-sm:hidden!">Free growth audit</UiBtn>
+        <NuxtLink to="/growth-audit/" class="group inline-flex h-11 items-center gap-2 rounded-full bg-chloro px-5 text-[.92rem] font-semibold text-[#0E1B12] transition-[background-color,box-shadow] duration-300 hover:bg-[#55C064] hover:shadow-[0_10px_24px_-12px_rgb(35_150_74/.8)] max-sm:hidden">
+          Free growth audit
+          <UiIcon name="arrow" :size="16" :stroke="2" class="transition-transform duration-300 group-hover:translate-x-0.5" />
+        </NuxtLink>
         <button
-          type="button" class="topbar-menu group relative flex h-10 items-center gap-3 rounded-full pl-4 pr-1.5 text-sm font-medium"
-          :class="open ? 'bg-bone text-ink' : 'shadow-[inset_0_0_0_1.5px_currentColor]'"
-          :aria-expanded="open" aria-controls="site-menu" @click="open = !open"
+          type="button" class="grid size-11 place-items-center rounded-full bg-navy text-white lg:hidden"
+          :aria-expanded="open" aria-controls="site-menu" :aria-label="open ? 'Close menu' : 'Open menu'" @click="open = !open"
         >
-          <span>{{ open ? 'Close' : 'Menu' }}</span>
-          <span class="menu-chip grid size-7 place-items-center rounded-full bg-ink text-bone">
-            <UiIcon :name="open ? 'close' : 'menu'" :size="14" :stroke="2.2" />
-          </span>
+          <UiIcon :name="open ? 'close' : 'menu'" :size="18" :stroke="2" />
         </button>
       </div>
     </div>
   </header>
 </template>
-
-<style>
-html.tone-ink .topbar:not(.text-bone) { color: var(--color-bone); }
-html.tone-ink .topbar .topbar-cta { background: var(--color-chloro); color: var(--color-ink); }
-html.tone-ink .topbar:not(.text-bone) .menu-chip { background: var(--color-bone); color: var(--color-ink); }
-</style>

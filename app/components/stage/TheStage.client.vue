@@ -40,6 +40,18 @@ function computeState(): StageState | null {
   return mixState(sa, resolveState(b.dataset.stage!, ctx.value, mobile), sb)
 }
 
+/** The (up to two) dark panels currently on screen, for the hive's per-pixel ink. */
+function panels() {
+  const out: { x: number; y: number; w: number; h: number; r: number }[] = []
+  for (const el of document.querySelectorAll<HTMLElement>('.hx-panel, .chapter-ink')) {
+    const r = el.getBoundingClientRect()
+    if (r.bottom < 0 || r.top > innerHeight || r.height < 1) continue
+    out.push({ x: r.left, y: r.top, w: r.width, h: r.height, r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 })
+    if (out.length === 2) break
+  }
+  return out
+}
+
 function update() {
   const s = computeState()
   if (!s) return
@@ -68,6 +80,7 @@ onMounted(async () => {
       if (/swiftshader|llvmpipe|software|basic render/i.test(renderer) && !(window as any).__hiveForceGL) throw new Error('software-gl')
       const { Stage, detectTier } = await import('~/webgl/stage')
       stage = new Stage(canvas.value!, detectTier())
+      stage.panelSource = panels
       await stage.renderer.compileAsync(stage.scene, stage.camera) // non-blocking shader compile
       stageRef.set(stage)
       ;(window as any).__hiveStage = stage
@@ -105,7 +118,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div aria-hidden="true">
-    <div ref="backdrop" class="fixed inset-0 -z-20 bg-bone transition-[background-color] duration-700" />
+    <div ref="backdrop" class="stage-backdrop fixed inset-0 -z-20 bg-bone transition-[background-color] duration-700" />
     <canvas ref="canvas" class="pointer-events-none fixed inset-0 -z-10 h-[100lvh] w-screen transition-opacity duration-[1.4s]" :class="ready ? 'opacity-100' : 'opacity-0'" />
   </div>
 </template>

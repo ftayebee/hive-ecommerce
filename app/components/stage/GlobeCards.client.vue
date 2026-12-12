@@ -22,7 +22,7 @@ onBeforeUnmount(() => off?.())
 <template>
   <div aria-hidden="true" class="pointer-events-none fixed inset-0 z-10">
     <div
-      v-for="(c, i) in cards" :key="i" class="absolute -translate-x-1/2 -translate-y-[calc(100%+10px)] whitespace-nowrap bg-paper px-3 py-2 shadow-[0_14px_30px_-16px_rgb(15_18_16/.45)] transition-opacity duration-300"
+      v-for="(c, i) in cards" :key="i" class="absolute -translate-x-1/2 -translate-y-[calc(100%+10px)] whitespace-nowrap rounded-xl bg-white/90 px-3 py-2 shadow-[0_0_0_1px_rgb(19_37_58/.08),0_14px_30px_-16px_rgb(15_18_16/.45)] backdrop-blur transition-opacity duration-300"
       :style="{ left: `${c.x}px`, top: `${c.y}px`, opacity: c.o }"
     >
       <p class="text-[.8rem] font-bold leading-tight">{{ c.name }}</p>

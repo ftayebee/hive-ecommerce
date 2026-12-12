@@ -5,10 +5,10 @@ import { FORMS } from '~/webgl/forms'
  * Page-level stage context: which organism form (service line) and seed the
  * page uses. Sections then pick chapter presets with `data-stage="..."`.
  */
-export function useStageContext(ctx: { form?: keyof typeof FORMS | number; seed?: number } = {}) {
-  const state = useState('stage-ctx', () => ({ form: 0, seed: 0 }))
+export function useStageContext(ctx: { form?: keyof typeof FORMS | number; seed?: number; scene?: 'organism' | 'hive' } = {}) {
+  const state = useState<{ form: number; seed: number; scene?: 'organism' | 'hive' }>('stage-ctx', () => ({ form: 0, seed: 0 }))
   const form = typeof ctx.form === 'string' ? FORMS[ctx.form] ?? 0 : ctx.form ?? 0
-  state.value = { form, seed: ctx.seed ?? 0 }
+  state.value = { form, seed: ctx.seed ?? 0, scene: ctx.scene ?? 'organism' }
   return state
 }
 

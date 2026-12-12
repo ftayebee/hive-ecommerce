@@ -16,21 +16,23 @@ const active = ref(platforms[0]!)
 </script>
 
 <template>
-  <section data-stage="globe" data-index="Ecosystem" class="relative min-h-[100svh] wrap flex flex-col justify-center sy" aria-labelledby="eco-h">
-    <div class="max-w-xl max-md:mt-[48svh]">
-      <p class="kicker mb-6" data-reveal>03 / Ecosystem</p>
-      <UiRise id="eco-h" text="Every marketplace,|*one* nervous system." class="d-lg" accent="text-deep" />
-      <p class="lede mt-6 max-w-[44ch] text-mute" data-reveal>Six regions, seven platforms, one plan. Pick a platform to see how we run it.</p>
-      <div class="mt-8 flex flex-wrap gap-2" role="group" aria-label="Choose a platform" data-reveal>
-        <button
-          v-for="p in platforms" :key="p" type="button" class="rounded-full px-4 py-2 text-sm font-medium transition-colors"
-          :class="active === p ? 'bg-ink text-bone' : 'bg-paper/80 shadow-[inset_0_0_0_1px_var(--color-rule)] hover:shadow-[inset_0_0_0_1px_var(--color-ink)]'"
-          :aria-pressed="active === p" @click="active = p" @mouseenter="active = p"
-        >{{ p }}</button>
-      </div>
-      <div class="mt-6 min-h-[7.5rem] max-w-[46ch]" aria-live="polite">
-        <p class="text-[1.05rem]">{{ notes[active]!.text }}</p>
-        <NuxtLink :to="notes[active]!.to" class="mt-3 inline-flex items-center gap-2 font-medium text-deep underline underline-offset-4">How we run {{ active }} <UiIcon name="arrow" :size="16" /></NuxtLink>
+  <section data-stage="hxGlobe" data-index="Ecosystem" class="relative flex min-h-[100svh] flex-col justify-center hx-sy" aria-labelledby="eco-h">
+    <div class="mx-auto w-full max-w-[1240px] px-6 sm:px-10">
+      <div class="max-w-xl max-md:mt-[46svh]">
+        <p class="hx-eyebrow hx-eyebrow-dot" data-reveal>Ecosystem</p>
+        <HomeHxTitle id="eco-h" text="Every Marketplace,|*One Plan.*" class="hx-h2 mt-6" />
+        <p class="hx-lede mt-5 max-w-[44ch]" data-reveal>Six regions, seven platforms, one team. Pick a platform to see how we run it.</p>
+        <div class="mt-8 flex flex-wrap gap-2" role="group" aria-label="Choose a platform" data-reveal>
+          <button
+            v-for="p in platforms" :key="p" type="button" class="rounded-full px-4 py-2 text-[.9rem] font-medium transition-all duration-300"
+            :class="active === p ? 'bg-navy text-white shadow-[0_10px_24px_-12px_rgb(19_37_58/.7)]' : 'bg-white text-navy shadow-[0_0_0_1px_rgb(19_37_58/.1)] hover:shadow-[0_0_0_1px_rgb(19_37_58/.35)]'"
+            :aria-pressed="active === p" @click="active = p" @mouseenter="active = p"
+          >{{ p }}</button>
+        </div>
+        <div class="hx-card mt-6 min-h-[9.5rem] max-w-[46ch] p-6" aria-live="polite">
+          <p class="text-[1rem] text-navy">{{ notes[active]!.text }}</p>
+          <NuxtLink :to="notes[active]!.to" class="mt-4 inline-flex items-center gap-2 font-semibold text-leaf">How we run {{ active }} <UiIcon name="arrow" :size="16" :stroke="2" /></NuxtLink>
+        </div>
       </div>
     </div>
     <StageGlobeCards />
