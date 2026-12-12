@@ -27,7 +27,8 @@
           "width": "half",
           "step": 1,
           "max": 120,
-          "autocomplete": "name"
+          "autocomplete": "name",
+          "requiredMessage": "Please enter your name."
         },
         {
           "name": "email",
@@ -39,7 +40,8 @@
           "step": 1,
           "max": 200,
           "autocomplete": "email",
-          "locked": true
+          "locked": true,
+          "requiredMessage": "Please enter your email."
         },
         {
           "name": "company",
@@ -79,7 +81,8 @@
           "width": "full",
           "step": 1,
           "min": 10,
-          "max": 3000
+          "max": 3000,
+          "requiredMessage": "Please enter a short message."
         },
         {
           "name": "consent",
@@ -94,13 +97,6 @@
           "requiredMessage": "Please confirm you agree so we can reply."
         }
       ],
-      "notifyChannels": [],
-      "notifyEmails": [],
-      "autoReply": {
-        "enabled": false,
-        "subject": "",
-        "body": ""
-      },
       "version": 1
     },
     "growth-audit": {
@@ -129,7 +125,8 @@
           "width": "full",
           "step": 1,
           "max": 120,
-          "autocomplete": "name"
+          "autocomplete": "name",
+          "requiredMessage": "Please enter your name."
         },
         {
           "name": "email",
@@ -141,7 +138,8 @@
           "step": 1,
           "max": 200,
           "autocomplete": "email",
-          "locked": true
+          "locked": true,
+          "requiredMessage": "Please enter your work email."
         },
         {
           "name": "store",
@@ -152,7 +150,8 @@
           "width": "full",
           "step": 1,
           "placeholder": "amazon.com/stores/yourbrand",
-          "max": 300
+          "max": 300,
+          "requiredMessage": "Please enter your store URL or brand name."
         },
         {
           "name": "marketplace",
@@ -269,13 +268,6 @@
           "requiredMessage": "Please confirm you agree so we can reply."
         }
       ],
-      "notifyChannels": [],
-      "notifyEmails": [],
-      "autoReply": {
-        "enabled": false,
-        "subject": "",
-        "body": ""
-      },
       "version": 1
     },
     "service-inquiry": {
@@ -298,7 +290,8 @@
           "width": "half",
           "step": 1,
           "max": 120,
-          "autocomplete": "name"
+          "autocomplete": "name",
+          "requiredMessage": "Please enter your name."
         },
         {
           "name": "email",
@@ -310,7 +303,8 @@
           "step": 1,
           "max": 200,
           "autocomplete": "email",
-          "locked": true
+          "locked": true,
+          "requiredMessage": "Please enter your email."
         },
         {
           "name": "store",
@@ -331,7 +325,8 @@
           "width": "full",
           "step": 1,
           "min": 10,
-          "max": 3000
+          "max": 3000,
+          "requiredMessage": "Please enter a short message."
         },
         {
           "name": "consent",
@@ -346,13 +341,6 @@
           "requiredMessage": "Please confirm you agree so we can reply."
         }
       ],
-      "notifyChannels": [],
-      "notifyEmails": [],
-      "autoReply": {
-        "enabled": false,
-        "subject": "",
-        "body": ""
-      },
       "version": 1
     }
   }
