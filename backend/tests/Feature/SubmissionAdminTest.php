@@ -110,6 +110,9 @@ it('searches case-insensitively', function () {
 });
 
 it('exports every row and field beyond one chunk', function () {
+    $oldest = mkSub(['data' => ['name' => 'old', 'legacy_note' => 'x']]); // id 1, oldest
+    $oldest->forceFill(['created_at' => '2020-01-01 00:00:00'])->save();
+
     $now = now()->toDateTimeString();
     $rows = [];
     foreach (range(1, 505) as $i) {
@@ -118,8 +121,6 @@ it('exports every row and field beyond one chunk', function () {
     foreach (array_chunk($rows, 100) as $c) {
         Submission::insert($c);
     }
-    $oldest = mkSub(['data' => ['name' => 'old', 'legacy_note' => 'x']]);
-    $oldest->forceFill(['created_at' => '2020-01-01 00:00:00'])->save();
 
     $csv = $this->actingAs($this->editor)->get('/v1/submissions/export.csv')->streamedContent();
     $rows = array_filter(explode("\n", trim($csv)));
