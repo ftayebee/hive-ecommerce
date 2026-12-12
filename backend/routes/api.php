@@ -3,6 +3,7 @@
 use App\Http\Controllers\V1\AuthController;
 use App\Http\Controllers\V1\DashboardController;
 use App\Http\Controllers\V1\FormController;
+use App\Http\Controllers\V1\NotificationChannelController;
 use App\Http\Controllers\V1\SubmissionController;
 use App\Http\Controllers\V1\SubmitController;
 use App\Http\Controllers\V1\TwoFactorController;
@@ -48,5 +49,13 @@ Route::prefix('v1')->group(function () {
         Route::delete('/submissions/{submission}', [SubmissionController::class, 'destroy'])->whereNumber('submission');
 
         Route::get('/dashboard', DashboardController::class);
+
+        Route::middleware('role:admin')->group(function () {
+            Route::get('/notification-channels', [NotificationChannelController::class, 'index']);
+            Route::post('/notification-channels', [NotificationChannelController::class, 'store']);
+            Route::patch('/notification-channels/{channel}', [NotificationChannelController::class, 'update'])->whereNumber('channel');
+            Route::delete('/notification-channels/{channel}', [NotificationChannelController::class, 'destroy'])->whereNumber('channel');
+            Route::post('/notification-channels/{channel}/test', [NotificationChannelController::class, 'test'])->whereNumber('channel');
+        });
     });
 });
