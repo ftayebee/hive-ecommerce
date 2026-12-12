@@ -28,3 +28,27 @@ export function publishPill(d: Pick<Deployment, 'status'> | null): { text: strin
 export function publishPollMs(d: Pick<Deployment, 'status'> | null): number {
   return d?.status === 'queued' || d?.status === 'running' ? 10_000 : 60_000
 }
+
+export const isActiveStatus = (s: DeploymentStatus | undefined) => s === 'queued' || s === 'running'
+
+/** True while any listed build is queued or running (the deployments page polls then). */
+export function hasActiveDeployment(list: Pick<Deployment, 'status'>[]): boolean {
+  return list.some((d) => isActiveStatus(d.status))
+}
+
+/**
+ * "2 min 5 s" / "42 s": finished (or now, while running) minus started (else dispatched, else created).
+ * Empty for a build that has not started or has unreadable timestamps.
+ */
+export function deploymentDuration(
+  d: Pick<Deployment, 'status' | 'createdAt' | 'dispatchedAt' | 'startedAt' | 'finishedAt'>,
+  now: number = Date.now(),
+): string {
+  if (d.status === 'queued') return ''
+  const start = new Date(d.startedAt ?? d.dispatchedAt ?? d.createdAt ?? '').getTime()
+  const end = d.finishedAt ? new Date(d.finishedAt).getTime() : d.status === 'running' ? now : Number.NaN
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) return ''
+  const s = Math.round((end - start) / 1000)
+  const m = Math.floor(s / 60)
+  return m ? `${m} min ${s % 60} s` : `${s} s`
+}

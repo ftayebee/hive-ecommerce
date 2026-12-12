@@ -21,7 +21,7 @@ watch(() => route.fullPath, () => { menuOpen.value = false })
 
 // "Rebuild site" (admin only): confirm, then POST /v1/publish.
 const dialog = ref<HTMLDialogElement | null>(null)
-const publishStatus = ref<{ refresh: () => Promise<void> } | null>(null)
+const nudge = usePublishNudge()
 const rebuilding = ref(false)
 const rebuildError = ref('')
 function openRebuild() {
@@ -34,7 +34,7 @@ async function rebuild() {
   try {
     await api('/v1/publish', { method: 'POST', body: { reason: 'Manual rebuild' } })
     dialog.value?.close()
-    await publishStatus.value?.refresh()
+    nudge.value++ // the header pill and the deployments page refresh
   } catch (err) {
     rebuildError.value = apiErrorMessage(err)
   } finally {
@@ -77,7 +77,7 @@ async function rebuild() {
       <header class="border-line sticky top-0 z-20 flex items-center gap-3 border-b bg-cream/85 px-4 py-3 backdrop-blur sm:px-6">
         <button type="button" class="hx-btn-ghost lg:hidden" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">Menu</button>
         <div class="flex-1" />
-        <PublishStatus v-if="!auth.needsTwoFactorSetup.value" ref="publishStatus" />
+        <PublishStatus v-if="!auth.needsTwoFactorSetup.value" />
         <button v-if="auth.isAdmin.value && !auth.needsTwoFactorSetup.value" type="button" class="hx-btn-ghost" @click="openRebuild">
           Rebuild site
         </button>
