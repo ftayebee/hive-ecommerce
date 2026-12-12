@@ -2,11 +2,15 @@
 
 use App\Jobs\SendChannelMessage;
 use App\Models\Deployment;
+use App\Models\Form;
 use App\Models\NotificationChannel;
 use App\Models\User;
 use App\Publishing\PublishesSite;
 use App\Publishing\PublishService;
+use Database\Seeders\FormSeeder;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -27,7 +31,7 @@ beforeEach(function () {
 
 function deployCallback(mixed $t, int $id, array $body, ?string $secret = CB_SECRET, ?string $signature = null): mixed
 {
-    $raw = json_encode($body);
+    $raw = json_encode(array_key_exists('deploymentId', $body) ? $body : ['deploymentId' => $id] + $body);
     $sig = $signature ?? 'sha256='.hash_hmac('sha256', $raw, (string) $secret);
 
     return $t->call('POST', "/v1/deployments/{$id}/status", [], [], [], [
@@ -94,7 +98,7 @@ it('rejects a callback with a bad signature', function () {
 
     deployCallback($this, $d->id, ['status' => 'success'], 'wrong-secret')->assertUnauthorized();
     deployCallback($this, $d->id, ['status' => 'success'], signature: '')->assertUnauthorized();
-    deployCallback($this, $d->id, ['status' => 'success'], signature: hash_hmac('sha256', json_encode(['status' => 'success']), CB_SECRET))->assertUnauthorized();
+    deployCallback($this, $d->id, ['status' => 'success'], signature: hash_hmac('sha256', json_encode(['deploymentId' => $d->id, 'status' => 'success']), CB_SECRET))->assertUnauthorized();
 
     expect($d->fresh()->status)->toBe('queued')->and($d->fresh()->finished_at)->toBeNull();
 });
@@ -236,4 +240,100 @@ it('fills lastDeployment on the dashboard', function () {
     $this->actingAs($this->editor)->getJson('/v1/dashboard')->assertOk()
         ->assertJsonPath('lastDeployment.id', $new->id)
         ->assertJsonPath('lastDeployment.status', 'failed');
+});
+
+it('rejects a signed callback replayed against another deployment', function () {
+    Http::fake(['api.github.com/*' => Http::response(null, 204)]);
+    $first = app(PublishService::class)->request($this->admin, 'one');
+    $second = app(PublishService::class)->request($this->admin, 'two');
+    $second->forceFill(['dispatched_at' => now()])->save();
+
+    // correctly signed, but the body names the first deployment
+    deployCallback($this, $second->id, ['deploymentId' => $first->id, 'status' => 'failed'])->assertUnauthorized();
+    // correctly signed, but no deploymentId at all
+    $raw = json_encode(['status' => 'failed']);
+    $this->call('POST', "/v1/deployments/{$second->id}/status", [], [], [], [
+        'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json',
+        'HTTP_X_HIVE_SIGNATURE' => 'sha256='.hash_hmac('sha256', $raw, CB_SECRET),
+    ], $raw)->assertUnauthorized();
+
+    expect($second->fresh()->status)->toBe('queued')->and($first->fresh()->status)->toBe('queued');
+});
+
+it('self-heals a waiting follow-up with nothing in flight on the expire sweep', function () {
+    Http::fake(['api.github.com/*' => Http::response(null, 204)]);
+    // a finished build whose hand-over never happened, plus its orphaned follow-up
+    Deployment::create(['status' => 'success', 'reason' => 'done', 'dispatched_at' => now(), 'finished_at' => now()]);
+    $orphan = Deployment::create(['reason' => 'waiting']);
+
+    $this->artisan('hive:expire-deployments')->assertSuccessful();
+
+    expect($orphan->fresh()->dispatched_at)->not->toBeNull();
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => $r['inputs'] === ['deployment_id' => (string) $orphan->id]);
+});
+
+it('request() dispatches an orphaned follow-up instead of absorbing into it forever', function () {
+    Http::fake(['api.github.com/*' => Http::response(null, 204)]);
+    $orphan = Deployment::create(['reason' => 'waiting']);
+
+    $d = app(PublishService::class)->request($this->admin, 'click');
+
+    expect($d->id)->toBe($orphan->id)->and($d->dispatched_at)->not->toBeNull()
+        ->and(Deployment::count())->toBe(1);
+    Http::assertSentCount(1);
+});
+
+it('a form publish survives a publish lock timeout and the sweep retries it', function () {
+    Http::fake(['api.github.com/*' => Http::response(null, 204)]);
+    config(['hive.publish_lock_wait' => 0]);
+    $this->seed(FormSeeder::class);
+    $form = Form::where('key', 'contact')->first();
+    $form->saveDraft(array_merge($form->published_data, ['title' => 'New title']), $this->editor);
+
+    $lock = Cache::lock('hive:publish', 30);
+    expect($lock->get())->toBeTrue();
+
+    $this->actingAs($this->editor)->postJson('/v1/forms/contact/publish')->assertOk()
+        ->assertJsonPath('deployment', null)
+        ->assertJsonPath('message', 'Published. The site rebuild could not be queued; it will retry automatically.')
+        ->assertJsonPath('published.title', 'New title');
+    expect(Deployment::count())->toBe(0)->and(Cache::get(PublishService::PENDING_KEY))->toBe('Form contact published');
+    Http::assertNothingSent();
+
+    $lock->release();
+    $this->artisan('hive:expire-deployments')->assertSuccessful();
+
+    expect(Deployment::sole())->reason->toBe('Form contact published')->dispatched_at->not->toBeNull()
+        ->and(Cache::has(PublishService::PENDING_KEY))->toBeFalse();
+    Http::assertSentCount(1);
+});
+
+it('POST /v1/publish answers 503 when the publish lock is busy', function () {
+    config(['hive.publish_lock_wait' => 0]);
+    $lock = Cache::lock('hive:publish', 30);
+    $lock->get();
+
+    publishAsAdmin($this)->postJson('/v1/publish')->assertStatus(503);
+    expect(Cache::get(PublishService::PENDING_KEY))->toBe('Manual rebuild');
+    $lock->release();
+});
+
+it('does not expire a build that reported running after the sweep scanned it', function () {
+    Http::fake(['api.github.com/*' => Http::response(null, 204)]);
+    $d = app(PublishService::class)->request($this->admin, 'one');
+    $this->travel(31)->minutes();
+
+    // Simulate a "running" callback landing between the scan and the locked update.
+    $fired = false;
+    Deployment::retrieved(function () use (&$fired, $d) {
+        if (! $fired) {
+            $fired = true;
+            DB::table('deployments')->where('id', $d->id)->update(['status' => 'running', 'started_at' => now()]);
+        }
+    });
+
+    $this->artisan('hive:expire-deployments')->assertSuccessful();
+
+    expect($d->fresh()->status)->toBe('running')->and($d->fresh()->message)->toBeNull();
 });

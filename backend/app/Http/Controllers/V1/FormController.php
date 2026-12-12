@@ -5,6 +5,7 @@ namespace App\Http\Controllers\V1;
 use App\Forms\FormSchema;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\FormResource;
+use App\Models\Deployment;
 use App\Models\Form;
 use App\Models\Revision;
 use App\Publishing\PublishesSite;
@@ -61,16 +62,22 @@ class FormController extends Controller
         return new FormResource($form->refresh());
     }
 
-    public function publish(Request $request, Form $form): JsonResponse|FormResource
+    public function publish(Request $request, Form $form): JsonResponse
     {
         if (! $form->hasDraft()) {
             return response()->json(['message' => 'There is no draft to publish.'], 422);
         }
 
         $form->publish($request->user());
-        app(PublishesSite::class)->request($request->user(), "Form {$form->key} published");
+        $deployment = app(PublishesSite::class)->request($request->user(), "Form {$form->key} published");
 
-        return new FormResource($form->refresh());
+        $body = (new FormResource($form->refresh()))->resolve($request);
+        $body['deployment'] = $deployment instanceof Deployment ? $deployment->toApiArray() : null;
+        if ($deployment === null) {
+            $body['message'] = 'Published. The site rebuild could not be queued; it will retry automatically.';
+        }
+
+        return response()->json($body);
     }
 
     public function discardDraft(Request $request, Form $form): FormResource

@@ -17,6 +17,9 @@ class PublishController extends Controller
         $reason = trim((string) ($data['reason'] ?? '')) ?: 'Manual rebuild';
 
         $deployment = $publisher->request($request->user(), $reason);
+        if ($deployment === null) {
+            return response()->json(['message' => 'The site rebuild could not be queued right now; it will retry automatically.'], 503);
+        }
         Activity::log('site_rebuild_requested', $deployment, 'Requested a site rebuild: '.$reason, $request->user());
 
         return response()->json($deployment->toApiArray(), 202);

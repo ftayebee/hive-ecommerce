@@ -6,6 +6,8 @@ return [
     'retention_months' => (int) env('HIVE_SUBMISSION_RETENTION_MONTHS', 24),
     'export_token' => env('HIVE_EXPORT_TOKEN'),
     'deploy_callback_secret' => env('HIVE_DEPLOY_CALLBACK_SECRET'),
+    // Seconds a publish request waits for the publish lock before giving up (then retried by the scheduler).
+    'publish_lock_wait' => 10,
     'github' => [
         'token' => env('HIVE_GITHUB_TOKEN'),
         'repo' => env('HIVE_GITHUB_REPO', 'ftayebee/hive-ecommerce'),

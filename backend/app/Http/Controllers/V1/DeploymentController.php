@@ -35,6 +35,12 @@ class DeploymentController extends Controller
             return response()->json(['message' => 'Invalid signature.'], 401);
         }
 
+        // The signed body names its deployment, so a signed callback cannot be replayed against another one.
+        $bodyId = $request->json('deploymentId');
+        if (! (is_int($bodyId) || (is_string($bodyId) && ctype_digit($bodyId))) || (int) $bodyId !== $deployment) {
+            return response()->json(['message' => 'Invalid signature.'], 401);
+        }
+
         $d = Deployment::findOrFail($deployment);
         $data = $request->validate([
             'status' => ['required', Rule::in(['running', 'success', 'failed'])],
