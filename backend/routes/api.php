@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\V1\AuthController;
+use App\Http\Controllers\V1\DashboardController;
 use App\Http\Controllers\V1\FormController;
+use App\Http\Controllers\V1\SubmissionController;
 use App\Http\Controllers\V1\SubmitController;
 use App\Http\Controllers\V1\TwoFactorController;
 use Illuminate\Support\Facades\Route;
@@ -38,5 +40,13 @@ Route::prefix('v1')->group(function () {
         Route::post('/forms/{form}/publish', [FormController::class, 'publish']);
         Route::post('/forms/{form}/revisions/{revision}/restore', [FormController::class, 'restore']);
         Route::delete('/forms/{form}', [FormController::class, 'destroy']);
+
+        Route::get('/submissions', [SubmissionController::class, 'index']);
+        Route::get('/submissions/export.csv', [SubmissionController::class, 'export']);
+        Route::get('/submissions/{submission}', [SubmissionController::class, 'show'])->whereNumber('submission');
+        Route::patch('/submissions/{submission}', [SubmissionController::class, 'update'])->whereNumber('submission');
+        Route::delete('/submissions/{submission}', [SubmissionController::class, 'destroy'])->whereNumber('submission');
+
+        Route::get('/dashboard', DashboardController::class);
     });
 });
