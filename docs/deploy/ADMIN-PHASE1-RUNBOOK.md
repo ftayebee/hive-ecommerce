@@ -176,7 +176,17 @@ php artisan hive:create-admin you@example.com "Your Name"
 
 It prompts for a password (at least 12 characters). Type it yourself; do not put it in a command line or script.
 
-**(owner)** Open `https://admin.hiveecommerce.com`, sign in, and follow the two-factor setup screen: scan the QR code with an authenticator app, enter the 6-digit code, then **save the recovery codes** somewhere safe (a password manager). An admin cannot reach any other screen until 2FA is enrolled. Other users are created on the Users page; editors are not forced into 2FA.
+**(owner)** Open `https://admin.hiveecommerce.com`, sign in, and follow the two-factor setup screen: scan the QR code with an authenticator app, enter the 6-digit code. There are **no recovery codes**: if possible, add the same QR code to a second authenticator (for example a password manager that stores TOTP) as a backup. An admin cannot reach any other screen until 2FA is enrolled. Other users are created on the Users page; editors are not forced into 2FA.
+
+Five wrong codes in a row lock two-factor verification for that user for 15 minutes.
+
+**Lost authenticator.** Over SSH, in `~/domains/api.hiveecommerce.com/laravel`:
+
+```bash
+php artisan hive:reset-two-factor you@example.com
+```
+
+This clears that user's two-factor setup, ends all of their sessions and API tokens, and writes an entry to the activity log. They sign in with their password and enroll a new authenticator (admins are sent to the setup screen). Use it only after confirming the request really comes from that person.
 
 ## 8. Import existing leads
 
@@ -213,6 +223,7 @@ Only after sections 7, 8 and 9 are done:
 - **Site (the switch went wrong):** first disable the "site-publish" workflow in GitHub so nothing rebuilds it. Then re-upload the last manual site zip from `deploy/package/` (it may be older than the latest site content, so recent edits will be missing until the pipeline is working again) (see `deploy/PUBLISH.md`, manual fallback) into `public_html/`, deleting the stale `_nuxt/` folder first as described there. That build posts to `/api/submit.php`, which still works for the first 7 days because `submit.php` and `hive-config.php` were not touched. Leads that reached the API in the meantime stay in the admin inbox.
 - **Backend:** to roll back the API, either open the last good `deploy-backend` run in Actions and choose **Re-run all jobs** (this redeploys that run's commit), or `git revert` the bad commit and push to `main`. Migrations only add tables and columns; do not run `migrate:rollback` in production unless the developer says so. To restore data: first take a fresh dump of the current database (`mysqldump -u DBUSER -p DBNAME > before-restore.sql`), then take the latest backup zip in `storage/app/backups`, unzip it and import the `.sql` with `mysql`.
 - **Admin:** either **Re-run all jobs** on the last good `deploy-admin` run in Actions (redeploys that run's commit), or `git revert` the bad commit and push to `main`.
+- **Locked out of the admin (lost authenticator):** run `php artisan hive:reset-two-factor EMAIL` over SSH as described in section 7. Forgotten password: use "Forgot password" on the login screen (it signs the user out everywhere).
 - **Emergency stop of the pipeline:** disable the workflow in GitHub (Actions > the workflow > Disable) or remove the `HIVE_GITHUB_TOKEN` line from `.env` (then run `php artisan config:cache`). Publishing in the admin will then fail visibly instead of building.
 
 ## 12. Local development
