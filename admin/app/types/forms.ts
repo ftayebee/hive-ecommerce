@@ -1,6 +1,12 @@
 // Same FormField / FormConfig as the site (app/types/forms.ts, Task 4), plus the admin-only
 // settings the export omits (notify channels / emails, auto-reply). Mirrors backend FormSchema.
 
+/**
+ * Client-only identity of a field in the editor (selection, list keys, lock identity across renames).
+ * A symbol key: copied by object spread, ignored by JSON, so it never reaches the API or `dirty`.
+ */
+export const FIELD_ID: unique symbol = Symbol('fieldId')
+
 export type FormFieldType = 'text' | 'email' | 'tel' | 'url' | 'textarea' | 'select' | 'multiselect' | 'checkbox' | 'radio'
 
 export interface FormField {
@@ -19,6 +25,7 @@ export interface FormField {
   autocomplete?: string
   requiredMessage?: string
   locked?: boolean
+  [FIELD_ID]?: string
 }
 
 export interface FormStep { title: string; submitLabel?: string }

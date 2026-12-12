@@ -15,11 +15,11 @@ const contact = {
 }
 
 /** In-memory forms API: PUT /draft stores the draft, POST /publish moves it to published. */
-async function mockForms(page: Page, opts: { draftError?: unknown; rebuildFails?: boolean } = {}) {
-  let published: any = structuredClone(contact)
-  let draft: any = null
+async function mockForms(page: Page, opts: { draftError?: unknown; rebuildFails?: boolean; neverPublished?: boolean } = {}) {
+  let published: any = opts.neverPublished ? null : structuredClone(contact)
+  let draft: any = opts.neverPublished ? structuredClone(contact) : null
   let publishedAt = '2026-12-01T10:00:00Z'
-  const resource = () => ({ key: 'contact', builtIn: true, published, draft, publishedVersion: 3, publishedAt, revisions: [{ id: 7, version: 2, createdAt: '2026-11-20T10:00:00Z', user: 'Ada Min' }] })
+  const resource = () => ({ key: 'contact', builtIn: !opts.neverPublished, published, draft, publishedVersion: published ? 3 : 0, publishedAt: published ? publishedAt : null, revisions: [{ id: 7, version: 2, createdAt: '2026-11-20T10:00:00Z', user: 'Ada Min' }] })
 
   const calls = await mockSignedIn(page, editor, (c: Call, route) => {
     if (c.path === '/v1/drafts') return draft ? [{ type: 'form', key: 'contact', title: draft.title, draftUpdatedAt: new Date().toISOString(), draftUpdatedBy: 'Ed Itor' }] : []
@@ -29,6 +29,8 @@ async function mockForms(page: Page, opts: { draftError?: unknown; rebuildFails?
       draft = c.body.config
       return resource()
     }
+    if (c.path === '/v1/forms/contact' && c.method === 'DELETE') return { ok: true }
+    if (c.path === '/v1/forms' && c.method === 'GET') return []
     if (c.path === '/v1/forms/contact/publish' && c.method === 'POST') {
       if (!draft) return json(route, 422, { message: 'There is no draft to publish.' }).then(() => 'handled')
       published = draft
@@ -52,6 +54,7 @@ test('add a Phone field and save the draft', async ({ page }) => {
   await page.getByRole('button', { name: 'Add field' }).click()
   await page.getByLabel('Label', { exact: true }).fill('Phone')
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('phone')
+  await expect(page.getByTestId('field-row-phone')).toContainText('Phone') // the list follows in-place edits
   await page.getByLabel('Type', { exact: true }).selectOption('tel')
 
   await page.getByRole('button', { name: 'Save draft' }).click()
@@ -143,4 +146,60 @@ test('leaving with unsaved changes asks first', async ({ page }) => {
   await page.getByRole('link', { name: '← Forms' }).click()
   await expect.poll(() => message).toBe('You have unsaved changes. Leave anyway?')
   await expect(page).toHaveURL(/\/forms\/contact$/)
+})
+
+test('typing a locked name into a new field keeps focus and selection and never locks it', async ({ page }) => {
+  const calls = await mockForms(page)
+  await page.goto('/forms/contact')
+  await page.getByRole('button', { name: 'Add field' }).click()
+  await page.getByLabel('Label', { exact: true }).fill('Second email')
+  const name = page.getByLabel('Name', { exact: true })
+  await name.fill('')
+  await name.pressSequentially('email')
+  await expect(name).toBeFocused()
+  await expect(page.getByText('"email" is reserved for the locked field.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Delete field' })).toBeEnabled()
+  await name.pressSequentially('Secondary')
+  await expect(name).toBeFocused()
+  await expect(name).toHaveValue('emailSecondary')
+  await expect(page.getByTestId('field-row-emailSecondary').getByRole('button', { name: 'Edit Second email' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Delete field' })).toBeEnabled()
+  await expect(page.getByRole('checkbox', { name: 'Show Email' })).toBeDisabled()
+
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByText(/Draft saved/)).toBeVisible()
+  const sent = puts(calls).at(-1)!.body.config.fields
+  expect(sent.map((f: any) => f.name)).toEqual(['name', 'emailSecondary', 'email', 'company', 'message', 'consent'])
+  expect(sent.find((f: any) => f.name === 'emailSecondary').locked).toBeUndefined()
+  expect(JSON.stringify(sent)).not.toMatch(/__id|clientId/)
+  // still selected and editable after the server copy replaces the local one
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('emailSecondary')
+})
+
+test('a never-published form cannot discard to nothing, and a custom form can be deleted', async ({ page }) => {
+  const calls = await mockForms(page, { neverPublished: true })
+  await page.goto('/forms/contact')
+  await expect(page.getByRole('button', { name: 'Discard draft' })).toBeDisabled()
+  await expect(page.getByText('Nothing is published yet, so there is no version to go back to.')).toBeVisible()
+  await page.getByRole('button', { name: 'Delete form' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete form' }).click()
+  await expect(page).toHaveURL(/\/forms$/)
+  expect(calls.some((c) => c.method === 'DELETE' && c.path === '/v1/forms/contact')).toBe(true)
+})
+
+test('built-in forms offer no delete', async ({ page }) => {
+  await mockForms(page)
+  await page.goto('/forms/contact')
+  await expect(page.getByRole('heading', { name: 'Contact' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Delete form' })).toHaveCount(0)
+})
+
+test('a resource with neither draft nor published content shows a fallback, not a blank page', async ({ page }) => {
+  await mockSignedIn(page, editor, (c) => {
+    if (c.path === '/v1/drafts') return []
+    if (c.path === '/v1/forms/contact') return { key: 'contact', builtIn: false, published: null, draft: null, publishedVersion: 0, publishedAt: null, revisions: [] }
+    return undefined
+  })
+  await page.goto('/forms/contact')
+  await expect(page.getByRole('alert')).toContainText('This form has no content to edit')
 })

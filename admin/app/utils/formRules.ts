@@ -1,4 +1,6 @@
-import { LENGTH_TYPES, OPTION_TYPES, type AdminFormConfig, type FormField } from '~/types/forms'
+import { FIELD_ID, LENGTH_TYPES, OPTION_TYPES, type AdminFormConfig, type FormField } from '~/types/forms'
+
+export { FIELD_ID }
 
 // Client-side mirror of backend App\Forms\FormSchema. The server stays the authority: its 422
 // errors are mapped back onto the same keys (fields.{i}.{prop}, title, steps.{i}.title, ...).
@@ -9,8 +11,45 @@ const NAME_RE = /^[a-zA-Z][a-zA-Z0-9_]{0,39}$/
 const REDIRECT_RE = /^\/(?!\/)[^\s:]*$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export function isLocked(f: Pick<FormField, 'name' | 'locked'>): boolean {
-  return !!f.locked || LOCKED_NAMES.includes(f.name)
+/** Locked = the server-flagged email/consent field itself, whatever its name currently reads. */
+export function isLocked(f: Pick<FormField, 'locked'> & Partial<Pick<FormField, 'name'>>): boolean {
+  return !!f.locked
+}
+
+let seq = 0
+/**
+ * Gives every field a client id. Fields coming back from the server (no ids) reuse the id of the
+ * previous field with the same name, so selection survives a save/restore round-trip.
+ */
+export function withFieldIds(fields: FormField[], previous: FormField[] = []): FormField[] {
+  const byName = new Map<string, string>()
+  for (const p of previous) if (p[FIELD_ID] && !byName.has(p.name)) byName.set(p.name, p[FIELD_ID]!)
+  const used = new Set<string>()
+  for (const f of fields) {
+    if (f[FIELD_ID] && !used.has(f[FIELD_ID]!)) { used.add(f[FIELD_ID]!); continue }
+    const reuse = byName.get(f.name)
+    const id = reuse && !used.has(reuse) ? reuse : `f${++seq}`
+    f[FIELD_ID] = id
+    used.add(id)
+  }
+  return fields
+}
+
+export const fieldId = (f: FormField) => f[FIELD_ID] ?? ''
+
+/** Removes step i (0-based): its fields move to the previous step (or step 1), later steps shift down. */
+export function removeStep<C extends Pick<AdminFormConfig, 'steps' | 'fields'>>(c: C, i: number): C {
+  if (c.steps.length <= 1 || i < 0 || i >= c.steps.length) return c
+  const removed = i + 1
+  return {
+    ...c,
+    steps: c.steps.filter((_, j) => j !== i),
+    fields: c.fields.map((f) => {
+      if (f.step === removed) return { ...f, step: Math.max(1, removed - 1) }
+      if (f.step > removed) return { ...f, step: f.step - 1 }
+      return f
+    }),
+  }
 }
 
 /** Errors for one field, keyed by property (name, label, options, min, max, step...). */
@@ -20,12 +59,14 @@ export function validateField(f: FormField, ctx: { stepCount?: number; otherName
   if (!name) e.name = 'Enter a field name.'
   else if (!NAME_RE.test(name)) e.name = 'Start with a letter; letters, numbers and _ only (max 40).'
   else if (RESERVED.includes(name)) e.name = `"${name}" is reserved.`
+  else if (!f.locked && LOCKED_NAMES.includes(name)) e.name = `"${name}" is reserved for the locked field.`
   else if (ctx.otherNames?.includes(name)) e.name = 'Another field already uses this name.'
 
   if (!f.label?.trim()) e.label = 'Enter a label.'
   else if (f.label.length > 200) e.label = 'Keep the label under 200 characters.'
   if ((f.placeholder ?? '').length > 200) e.placeholder = 'Keep the placeholder under 200 characters.'
   if ((f.help ?? '').length > 1000) e.help = 'Keep the help text under 1000 characters.'
+  if ((f.requiredMessage ?? '').length > 200) e.requiredMessage = 'Keep the message under 200 characters.'
 
   if (OPTION_TYPES.includes(f.type)) {
     const opts = f.options ?? []
@@ -60,6 +101,7 @@ export function validateConfig(c: AdminFormConfig): Record<string, string> {
   if (c.steps.length > 10) e.steps = 'Use at most 10 steps.'
   c.steps.forEach((s, i) => {
     if (!s.title?.trim()) e[`steps.${i}.title`] = 'Enter a step title.'
+    else if (s.title.length > 120) e[`steps.${i}.title`] = 'Keep the step title under 120 characters.'
     if ((s.submitLabel ?? '').length > 60) e[`steps.${i}.submitLabel`] = 'Keep it under 60 characters.'
   })
   if (c.fields.length > 40) e.fields = 'Use at most 40 fields.'

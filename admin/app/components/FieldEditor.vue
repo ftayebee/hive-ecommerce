@@ -177,7 +177,8 @@ function addOption() {
 
     <div v-if="f.required">
       <label :for="`${id}-rm`" class="hx-label">Message when left empty <span class="text-slate font-normal">(optional)</span></label>
-      <input :id="`${id}-rm`" class="hx-input" :value="f.requiredMessage ?? ''" :placeholder="`Please enter your ${f.label.toLowerCase()}.`" @input="update({ requiredMessage: ($event.target as HTMLInputElement).value })">
+      <input :id="`${id}-rm`" class="hx-input" :value="f.requiredMessage ?? ''" :placeholder="`Please enter your ${f.label.toLowerCase()}.`" :aria-invalid="!!err('requiredMessage')" @input="update({ requiredMessage: ($event.target as HTMLInputElement).value })">
+      <p v-if="err('requiredMessage')" class="text-danger mt-1 text-xs">{{ err('requiredMessage') }}</p>
     </div>
 
     <fieldset v-if="hasOptions" data-test="options-editor" class="border-line rounded-xl border p-4">

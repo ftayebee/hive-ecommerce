@@ -25,7 +25,8 @@ const search = ref(filters.value.q)
 let debounce: ReturnType<typeof setTimeout> | undefined
 watch(search, (v) => {
   clearTimeout(debounce)
-  debounce = setTimeout(() => setFilter('q', v.trim()), 300)
+  // Skip when the box is only echoing the URL (back/forward): setFilter would reset the page.
+  debounce = setTimeout(() => { if (v.trim() !== filters.value.q) setFilter('q', v.trim()) }, 300)
 })
 watch(() => filters.value.q, (q) => { if (q !== search.value.trim()) search.value = q })
 onBeforeUnmount(() => clearTimeout(debounce))
@@ -80,12 +81,20 @@ async function applyBulk() {
   bulkBusy.value = true
   error.value = ''
   try {
-    const results = await Promise.allSettled(selected.value.map((id) => api(`/v1/submissions/${id}`, { method: 'PATCH', body: { status: bulkStatus.value } })))
-    const failed = results.filter((r) => r.status === 'rejected').length
-    if (failed) error.value = `${failed} submission${failed === 1 ? '' : 's'} could not be updated.`
-    selected.value = []
-    bulkStatus.value = ''
+    const ids = [...selected.value]
+    const results = await Promise.allSettled(ids.map((id) => api(`/v1/submissions/${id}`, { method: 'PATCH', body: { status: bulkStatus.value } })))
+    const failedIds = ids.filter((_, i) => results[i]!.status === 'rejected')
+    // Failed rows stay selected so Apply can simply be pressed again.
+    selected.value = failedIds
+    if (failedIds.length) {
+      const n = failedIds.length
+      error.value = `${n} submission${n === 1 ? '' : 's'} could not be updated. ${n === 1 ? 'It is' : 'They are'} still selected.`
+    } else {
+      bulkStatus.value = ''
+    }
+    const message = error.value
     await load()
+    error.value ||= message
   } finally {
     bulkBusy.value = false
   }

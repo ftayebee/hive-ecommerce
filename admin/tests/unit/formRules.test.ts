@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AdminFormConfig } from '~/types/forms'
-import { fieldErrorsAt, nameFromLabel, validateConfig } from '~/utils/formRules'
+import { FIELD_ID, fieldErrorsAt, isLocked, nameFromLabel, removeStep, validateConfig, validateField, withFieldIds } from '~/utils/formRules'
 import { percentChange, relativeTime } from '~/utils/time'
 import { replyHref, safeHttpUrl } from '~/utils/submission'
 
@@ -43,7 +43,9 @@ describe('formRules (mirror of FormSchema)', () => {
     expect(e.redirect).toMatch(/path on this site/)
     expect(e.notifyEmails).toMatch(/not a valid email/)
     expect(e['fields.2.name']).toMatch(/reserved/)
-    expect(e['fields.3.name']).toMatch(/already uses/)
+    expect(e['fields.3.name']).toMatch(/reserved for the locked field/) // a new field cannot become a second "email"
+    const dup = validateConfig({ ...base, fields: [...base.fields, { name: 'phone', type: 'tel', label: 'P', required: false, visible: true, width: 'full', step: 1 }, { name: 'phone', type: 'tel', label: 'Q', required: false, visible: true, width: 'full', step: 1 }] })
+    expect(dup['fields.3.name']).toMatch(/already uses/)
     expect(e['fields.3.step']).toBeDefined()
     expect(e['fields.4.name']).toBeDefined()
     expect(e['fields.4.label']).toBeDefined()
@@ -55,6 +57,54 @@ describe('formRules (mirror of FormSchema)', () => {
 
   it('maps server 422 keys back to a field by index', () => {
     expect(fieldErrorsAt({ 'fields.1.label': 'L', 'fields.1.options.0': 'O', 'fields.10.name': 'N', title: 'T' }, 1)).toEqual({ label: 'L', options: 'O' })
+  })
+})
+
+describe('locking, step removal and client ids', () => {
+  const text = { type: 'text', required: false, visible: true, width: 'full' } as const
+  it('locking follows the locked flag, not the current name; a new field may not take a locked name', () => {
+    const fresh = { ...text, name: 'email', label: 'Other', step: 1 }
+    expect(isLocked(fresh)).toBe(false)
+    expect(validateField(fresh).name).toMatch(/reserved for the locked/)
+    expect(validateField({ ...fresh, name: 'consent' }).name).toMatch(/reserved for the locked/)
+    expect(validateField({ ...fresh, locked: true }).name).toBeUndefined()
+    expect(isLocked({ name: 'email', locked: true })).toBe(true)
+  })
+
+  it('requiredMessage and step labels have client max lengths', () => {
+    expect(validateField({ ...text, name: 'a', label: 'A', step: 1, required: true, requiredMessage: 'x'.repeat(201) }).requiredMessage).toBeDefined()
+    const e = validateConfig({ ...base, steps: [{ title: 'x'.repeat(121), submitLabel: 'y'.repeat(61) }] })
+    expect(e['steps.0.title']).toBeDefined()
+    expect(e['steps.0.submitLabel']).toBeDefined()
+  })
+
+  it('removing a step moves its fields to the previous step (or step 1) and shifts later ones', () => {
+    const c: AdminFormConfig = {
+      ...base,
+      steps: [{ title: 'A' }, { title: 'B' }, { title: 'C' }],
+      fields: [
+        { ...text, name: 'a', label: 'A', step: 1 },
+        { ...text, name: 'b', label: 'B', step: 2 },
+        { ...text, name: 'c', label: 'C', step: 3 },
+      ],
+    }
+    const mid = removeStep(c, 1)
+    expect(mid.steps.map((s) => s.title)).toEqual(['A', 'C'])
+    expect(mid.fields.map((f) => [f.name, f.step])).toEqual([['a', 1], ['b', 1], ['c', 2]])
+    const first = removeStep(c, 0)
+    expect(first.fields.map((f) => [f.name, f.step])).toEqual([['a', 1], ['b', 1], ['c', 2]])
+    expect(removeStep({ ...c, steps: [{ title: 'only' }] }, 0).steps).toHaveLength(1)
+  })
+
+  it('client ids survive spreads, are not serialized, and are reused by name after a server round-trip', () => {
+    const fields = withFieldIds([{ ...text, name: 'a', label: 'A', step: 1 }])
+    const id = fields[0]![FIELD_ID]
+    expect(id).toBeTruthy()
+    expect({ ...fields[0]! }[FIELD_ID]).toBe(id)
+    expect(JSON.stringify(fields)).not.toContain(String(id))
+    const again = withFieldIds([{ ...text, name: 'a', label: 'A', step: 1 }, { ...text, name: 'b', label: 'B', step: 1 }], fields)
+    expect(again[0]![FIELD_ID]).toBe(id)
+    expect(again[1]![FIELD_ID]).not.toBe(id)
   })
 })
 

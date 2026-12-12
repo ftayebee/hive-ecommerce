@@ -28,6 +28,8 @@ export interface DraftResourceState<T> {
   publish<R = DraftResource<T> & { deployment?: unknown; message?: string }>(): Promise<R>
   discard(): Promise<void>
   restore(revisionId: number): Promise<void>
+  /** Skip the unsaved-changes prompt for the next navigation (e.g. after deleting the resource). */
+  allowLeave(): void
 }
 
 const clone = <V>(v: V): V => (v == null ? v : JSON.parse(JSON.stringify(v)))
@@ -99,10 +101,13 @@ export function useDraftResource<T>(basePath: string, opts: DraftResourceOptions
     await loadDraftInfo()
   }
 
+  let leaveAllowed = false
+  function allowLeave() { leaveAllowed = true }
+
   if (getCurrentInstance()) {
-    onBeforeRouteLeave(() => (dirty.value ? window.confirm(LEAVE_MESSAGE) : true))
+    onBeforeRouteLeave(() => (dirty.value && !leaveAllowed ? window.confirm(LEAVE_MESSAGE) : true))
     const onUnload = (e: BeforeUnloadEvent) => {
-      if (!dirty.value) return
+      if (!dirty.value || leaveAllowed) return
       e.preventDefault()
       e.returnValue = LEAVE_MESSAGE
     }
@@ -110,5 +115,5 @@ export function useDraftResource<T>(basePath: string, opts: DraftResourceOptions
     onBeforeUnmount(() => window.removeEventListener('beforeunload', onUnload))
   }
 
-  return { resource, published, draft, editable, dirty, draftInfo, load, saveDraft, publish, discard, restore }
+  return { resource, published, draft, editable, dirty, draftInfo, load, saveDraft, publish, discard, restore, allowLeave }
 }

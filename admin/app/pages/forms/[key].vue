@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AdminFormConfig, FormField } from '~/types/forms'
-import { fieldErrorsAt, isLocked, newField, validateConfig } from '~/utils/formRules'
+import { fieldErrorsAt, fieldId, isLocked, newField, removeStep as withoutStep, validateConfig, withFieldIds } from '~/utils/formRules'
 
 const route = useRoute()
 const key = String(route.params.key)
@@ -19,12 +19,26 @@ const busy = ref(false)
 const error = ref('')
 const notice = ref('')
 const serverErrors = ref<Record<string, string>>({})
+/** Client id (FIELD_ID) of the field in the editor: stable while its name is being typed. */
 const selected = ref<string | null>(null)
+
+// Every field gets a client id; copies from the server reuse ids by name. `origin` remembers the
+// name a field had when it came from the server, so "published, keep the name" follows the field.
+const origin = new Map<string, string>()
+const localIds = new Set<string>()
+watch(() => cfg.value?.fields, (fields, previous) => {
+  if (!fields) return
+  withFieldIds(fields, previous ?? [])
+  for (const f of fields) {
+    const fid = fieldId(f)
+    if (!origin.has(fid) && !localIds.has(fid)) origin.set(fid, f.name)
+  }
+}, { immediate: true, flush: 'sync' })
 
 onMounted(async () => {
   try {
     await res.load()
-    selected.value = cfg.value?.fields[0]?.name ?? null
+    selected.value = cfg.value?.fields[0] ? fieldId(cfg.value.fields[0]) : null
   } catch (err) {
     loadError.value = errorStatus(err) === 404 ? 'This form does not exist.' : apiErrorMessage(err)
   } finally {
@@ -34,44 +48,48 @@ onMounted(async () => {
 
 // Fields keep their name once published: stored submissions are keyed by it.
 const publishedNames = computed(() => (res.published.value?.fields ?? []).map((f) => f.name))
-const selectedIndex = computed(() => cfg.value?.fields.findIndex((f) => f.name === selected.value) ?? -1)
+const selectedIndex = computed(() => cfg.value?.fields.findIndex((f) => fieldId(f) === selected.value) ?? -1)
 const selectedField = computed(() => (selectedIndex.value >= 0 ? cfg.value!.fields[selectedIndex.value]! : null))
 
 const clientErrors = computed(() => (cfg.value ? validateConfig(cfg.value) : {}))
 /** Client errors win (they track the current value); server 422s fill in the rest. */
 const errorFor = (path: string) => clientErrors.value[path] ?? serverErrors.value[path] ?? ''
-const invalidNames = computed(() => {
+const invalidIds = computed(() => {
   const all = { ...serverErrors.value, ...clientErrors.value }
-  return (cfg.value?.fields ?? []).filter((_, i) => Object.keys(all).some((k) => k.startsWith(`fields.${i}.`))).map((f) => f.name)
+  return (cfg.value?.fields ?? []).filter((_, i) => Object.keys(all).some((k) => k.startsWith(`fields.${i}.`))).map(fieldId)
 })
+const nameLocked = (f: FormField) => {
+  const from = origin.get(fieldId(f))
+  return from !== undefined && publishedNames.value.includes(from)
+}
 
 function setFields(fields: FormField[]) {
   if (cfg.value) cfg.value.fields = fields
 }
 function updateField(i: number, next: FormField) {
   if (!cfg.value) return
-  const prev = cfg.value.fields[i]!
-  cfg.value.fields.splice(i, 1, next)
-  if (selected.value === prev.name) selected.value = next.name
+  cfg.value.fields.splice(i, 1, next) // `next` is a spread of the old field, so it keeps its client id
 }
 function addField() {
   if (!cfg.value) return
   const fields = cfg.value.fields
   const step = selectedField.value?.step ?? cfg.value.steps.length
-  const f = newField(step, fields.map((x) => x.name))
+  const f = withFieldIds([newField(step, fields.map((x) => x.name))])[0]!
+  localIds.add(fieldId(f))
   // after the selected field, else before the consent box that closes the step, else at the end
-  let at = selectedIndex.value >= 0 && selectedField.value?.name !== 'consent' ? selectedIndex.value + 1 : -1
+  let at = selectedIndex.value >= 0 && !(selectedField.value && isLocked(selectedField.value) && selectedField.value.type === 'checkbox') ? selectedIndex.value + 1 : -1
   if (at < 0) {
-    const consent = fields.findIndex((x) => x.name === 'consent' && x.step === step)
+    const consent = fields.findIndex((x) => isLocked(x) && x.type === 'checkbox' && x.step === step)
     at = consent >= 0 ? consent : fields.length
   }
   fields.splice(at, 0, f)
-  selected.value = f.name
+  selected.value = fieldId(f)
 }
 function deleteField(i: number) {
   if (!cfg.value || isLocked(cfg.value.fields[i]!)) return
   cfg.value.fields.splice(i, 1)
-  selected.value = cfg.value.fields[Math.min(i, cfg.value.fields.length - 1)]?.name ?? null
+  const next = cfg.value.fields[Math.min(i, cfg.value.fields.length - 1)]
+  selected.value = next ? fieldId(next) : null
 }
 
 // Steps
@@ -79,10 +97,10 @@ function addStep() {
   cfg.value?.steps.push({ title: `Step ${(cfg.value?.steps.length ?? 0) + 1}` })
 }
 function removeStep(i: number) {
-  if (!cfg.value || cfg.value.steps.length <= 1) return
-  cfg.value.steps.splice(i, 1)
-  const n = cfg.value.steps.length
-  cfg.value.fields = cfg.value.fields.map((f) => (f.step > i + 1 || f.step > n ? { ...f, step: Math.max(1, f.step - 1) } : f))
+  if (!cfg.value) return
+  const next = withoutStep(cfg.value, i) // fields of the removed step go to the previous step (or step 1)
+  cfg.value.steps = next.steps
+  cfg.value.fields = next.fields
 }
 
 // Notify emails as one-per-line text
@@ -109,7 +127,8 @@ function toggleChannel(id: number, on: boolean) {
 
 function firstInvalid(errors: Record<string, string>) {
   const m = Object.keys(errors).map((k) => /^fields\.(\d+)\./.exec(k)).find(Boolean)
-  if (m) selected.value = cfg.value?.fields[Number(m[1])]?.name ?? selected.value
+  const f = m ? cfg.value?.fields[Number(m[1])] : undefined
+  if (f) selected.value = fieldId(f)
 }
 
 async function save(): Promise<boolean> {
@@ -161,11 +180,31 @@ async function onDiscard() {
     if (res.draft.value) await res.discard()
     else cfg.value = JSON.parse(JSON.stringify(res.published.value))
     serverErrors.value = {}
-    if (!cfg.value?.fields.some((f) => f.name === selected.value)) selected.value = cfg.value?.fields[0]?.name ?? null
+    if (!cfg.value?.fields.some((f) => fieldId(f) === selected.value)) selected.value = cfg.value?.fields[0] ? fieldId(cfg.value.fields[0]) : null
   } catch (err) {
     error.value = apiErrorMessage(err)
   } finally {
     busy.value = false
+  }
+}
+
+// Custom (non-built-in) forms can be deleted outright: DELETE /v1/forms/{key}.
+const canDelete = computed(() => res.resource.value?.builtIn === false)
+const deleteDialog = ref<HTMLDialogElement | null>(null)
+const deleting = ref(false)
+async function deleteForm() {
+  deleting.value = true
+  error.value = ''
+  try {
+    await api(`/v1/forms/${encodeURIComponent(key)}`, { method: 'DELETE' })
+    deleteDialog.value?.close()
+    res.allowLeave()
+    await navigateTo('/forms')
+  } catch (err) {
+    deleteDialog.value?.close()
+    error.value = apiErrorMessage(err)
+  } finally {
+    deleting.value = false
   }
 }
 
@@ -195,6 +234,7 @@ async function onRestore(id: number) {
         <h1 class="hx-h1">{{ cfg.title || key }}</h1>
         <span class="hx-chip font-mono !text-xs">{{ key }}</span>
         <span v-if="res.resource.value?.publishedVersion" class="text-slate text-sm">v{{ res.resource.value.publishedVersion }} live</span>
+        <button v-if="canDelete" type="button" class="hx-btn-ghost text-danger ml-auto" @click="deleteDialog?.showModal()">Delete form</button>
       </div>
 
       <div class="mt-5">
@@ -204,6 +244,7 @@ async function onRestore(id: number) {
           :dirty="res.dirty.value"
           :busy="busy"
           :revisions="res.resource.value?.revisions ?? []"
+          :has-published="!!res.published.value"
           @save="onSave"
           @publish="onPublish"
           @discard="onDiscard"
@@ -219,16 +260,16 @@ async function onRestore(id: number) {
             <h2 id="fields-title" class="hx-h2">Fields</h2>
             <button type="button" class="hx-btn-ghost" :disabled="cfg.fields.length >= 40" @click="addField">Add field</button>
           </div>
-          <FieldList :fields="cfg.fields" :steps="cfg.steps" :selected="selected" :invalid="invalidNames" @update:fields="setFields" @select="selected = $event" />
+          <FieldList :fields="cfg.fields" :steps="cfg.steps" :selected="selected" :invalid="invalidIds" @update:fields="setFields" @select="selected = $event" />
         </section>
 
         <section class="hx-card p-5" aria-label="Field settings">
           <FieldEditor
             v-if="selectedField"
-            :key="selectedIndex"
+            :key="selected ?? ''"
             :model-value="selectedField"
             :step-count="cfg.steps.length"
-            :name-locked="publishedNames.includes(selectedField.name)"
+            :name-locked="nameLocked(selectedField)"
             :other-names="cfg.fields.filter((_, j) => j !== selectedIndex).map((f) => f.name)"
             :server-errors="fieldErrorsAt(serverErrors, selectedIndex)"
             @update:model-value="updateField(selectedIndex, $event)"
@@ -275,10 +316,13 @@ async function onRestore(id: number) {
                 <input v-model="s.title" class="hx-input" :aria-label="`Step ${i + 1} title`" :aria-invalid="!!errorFor(`steps.${i}.title`)">
                 <p v-if="errorFor(`steps.${i}.title`)" class="text-danger mt-1 text-xs">{{ errorFor(`steps.${i}.title`) }}</p>
               </div>
-              <input
-                class="hx-input" :aria-label="`Step ${i + 1} button label`" placeholder="Button label (optional)" :value="s.submitLabel ?? ''"
-                @input="s.submitLabel = ($event.target as HTMLInputElement).value || undefined"
-              >
+              <div>
+                <input
+                  class="hx-input" :aria-label="`Step ${i + 1} button label`" placeholder="Button label (optional)" :value="s.submitLabel ?? ''"
+                  :aria-invalid="!!errorFor(`steps.${i}.submitLabel`)" @input="s.submitLabel = ($event.target as HTMLInputElement).value || undefined"
+                >
+                <p v-if="errorFor(`steps.${i}.submitLabel`)" class="text-danger mt-1 text-xs">{{ errorFor(`steps.${i}.submitLabel`) }}</p>
+              </div>
               <button type="button" class="hx-btn-ghost" :disabled="cfg.steps.length <= 1" :aria-label="`Remove step ${i + 1}`" @click="removeStep(i)">Remove</button>
             </li>
           </ol>
@@ -325,6 +369,20 @@ async function onRestore(id: number) {
           </div>
         </fieldset>
       </section>
+
+      <dialog ref="deleteDialog" class="hx-dialog" aria-labelledby="delete-form-title">
+        <div class="p-6">
+          <h2 id="delete-form-title" class="hx-h2">Delete this form?</h2>
+          <p class="text-slate mt-2 text-sm">The form, its draft and its revisions are removed. Submissions already received are kept. This cannot be undone.</p>
+          <div class="mt-6 flex justify-end gap-2">
+            <button type="button" class="hx-btn-ghost" @click="deleteDialog?.close()">Cancel</button>
+            <button type="button" class="hx-btn-danger" :disabled="deleting" @click="deleteForm">{{ deleting ? 'Deleting…' : 'Delete form' }}</button>
+          </div>
+        </div>
+      </dialog>
     </template>
+    <p v-else role="alert" class="hx-alert mt-6">
+      This form has no content to edit yet. <NuxtLink to="/forms" class="underline">Back to forms</NuxtLink>
+    </p>
   </div>
 </template>

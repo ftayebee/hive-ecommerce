@@ -6,7 +6,7 @@ const rows = [
   { id: 11, form: 'growth-audit', status: 'contacted', notes: 'Called', page: null, data: { name: 'Bo', email: 'bo@example.com' }, formVersion: 1, createdAt: '2026-12-11T10:00:00Z' },
 ]
 
-async function mockSubs(page: Page) {
+async function mockSubs(page: Page, opts: { failPatch?: number } = {}) {
   const calls = await mockSignedIn(page, editor, (c: Call, route) => {
     if (c.path === '/v1/forms') return [{ key: 'contact', title: 'Contact', builtIn: true, hasDraft: false, publishedAt: null, updatedBy: null }, { key: 'growth-audit', title: 'Growth audit', builtIn: true, hasDraft: false, publishedAt: null, updatedBy: null }]
     if (c.path === '/v1/submissions') {
@@ -18,6 +18,10 @@ async function mockSubs(page: Page) {
       return route.fulfill({ status: 200, contentType: 'text/csv', body: 'id,form\n12,contact\n' }).then(() => 'handled')
     }
     if (c.path === '/v1/submissions/12' && c.method === 'GET') return { data: { ...rows[0], fieldLabels: { name: 'Name', email: 'Email', message: 'How can we help?' } } }
+    if (c.path === '/v1/submissions/13') return { data: { id: 13, form: 'contact', status: 'new', notes: null, page: null, data: null, formVersion: null, createdAt: null, fieldLabels: {} } }
+    if (c.method === 'PATCH' && opts.failPatch && c.path === `/v1/submissions/${opts.failPatch}`) {
+      return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Server Error"}' }).then(() => 'handled')
+    }
     if (c.method === 'PATCH' && /^\/v1\/submissions\/\d+$/.test(c.path)) {
       const row = rows.find((r) => `/v1/submissions/${r.id}` === c.path)!
       return { data: { ...row, ...c.body, fieldLabels: { name: 'Name', email: 'Email', message: 'How can we help?' } } }
@@ -81,4 +85,33 @@ test('bulk status change patches each selected row', async ({ page }) => {
   await page.getByLabel('Set status of selected').selectOption('spam')
   await page.getByRole('button', { name: 'Apply' }).click()
   await expect.poll(() => calls.filter((c) => c.method === 'PATCH').map((c) => c.path).sort()).toEqual(['/v1/submissions/11', '/v1/submissions/12'])
+})
+
+test('a partial bulk failure keeps the failed rows selected and says how many', async ({ page }) => {
+  await mockSubs(page, { failPatch: 11 })
+  await page.goto('/submissions')
+  await page.getByRole('checkbox', { name: 'Select all' }).check()
+  await page.getByLabel('Set status of selected').selectOption('spam')
+  await page.getByRole('button', { name: 'Apply' }).click()
+  await expect(page.getByRole('alert')).toHaveText('1 submission could not be updated. It is still selected.')
+  await expect(page.getByRole('checkbox', { name: 'Select row 11' })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'Select row 12' })).not.toBeChecked()
+})
+
+test('a search already in the URL does not reset the page', async ({ page }) => {
+  const calls = await mockSubs(page)
+  await page.goto('/submissions?q=acme')
+  await expect(page.getByRole('link', { name: 'lead@example.com' })).toBeVisible()
+  // in-app navigation (as back/forward does) to another search on page 2: the search box echoes q
+  await page.evaluate(() => (document.querySelector('#__nuxt') as any).__vue_app__.config.globalProperties.$router.push('/submissions?q=other&page=2'))
+  await expect(page.getByLabel('Search')).toHaveValue('other')
+  await page.waitForTimeout(600) // longer than the 300 ms debounce
+  await expect(page).toHaveURL(/q=other&page=2|page=2&q=other/)
+  expect(calls.filter((c) => c.path === '/v1/submissions' && c.query.get('q') === 'other').every((c) => c.query.get('page') === '2')).toBe(true)
+})
+
+test('a submission with no data still renders', async ({ page }) => {
+  await mockSubs(page)
+  await page.goto('/submissions/13')
+  await expect(page.getByRole('heading', { name: 'Submission #13' })).toBeVisible()
 })

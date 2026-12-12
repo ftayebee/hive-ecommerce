@@ -14,6 +14,8 @@ const props = defineProps<{
   dirty: boolean
   busy: boolean
   revisions: Revision[]
+  /** Without a published version there is nothing to discard back to. */
+  hasPublished?: boolean
 }>()
 const emit = defineEmits<{ save: []; publish: []; discard: []; restore: [number] }>()
 
@@ -32,7 +34,7 @@ const status = computed(() => {
   return 'Not published yet'
 })
 const canPublish = computed(() => !props.busy && (props.dirty || !!props.draftInfo))
-const canDiscard = computed(() => !props.busy && (props.dirty || !!props.draftInfo))
+const canDiscard = computed(() => !props.busy && props.hasPublished !== false && (props.dirty || !!props.draftInfo))
 
 const discardDialog = ref<HTMLDialogElement | null>(null)
 const drawer = ref<HTMLDialogElement | null>(null)
@@ -56,9 +58,15 @@ function confirmRestore() {
       <span>{{ status }}</span>
       <span v-if="dirty" class="hx-chip !py-0.5 !text-xs text-amber">Unsaved changes</span>
     </p>
+    <p v-if="hasPublished === false" id="discard-why" class="text-slate basis-full text-xs sm:order-last">Nothing is published yet, so there is no version to go back to.</p>
     <div class="ml-auto flex flex-wrap gap-2">
       <button type="button" class="hx-btn-ghost" :disabled="busy" @click="drawer?.showModal()">Revisions</button>
-      <button type="button" class="hx-btn-ghost" :disabled="!canDiscard" @click="discardDialog?.showModal()">Discard draft</button>
+      <button
+        type="button" class="hx-btn-ghost" :disabled="!canDiscard" :aria-describedby="hasPublished === false ? 'discard-why' : undefined"
+        :title="hasPublished === false ? 'Nothing is published yet, so there is no version to go back to.' : undefined" @click="discardDialog?.showModal()"
+      >
+        Discard draft
+      </button>
       <button type="button" class="hx-btn-ghost" :disabled="busy || !dirty" @click="emit('save')">Save draft</button>
       <button type="button" class="hx-btn" :disabled="!canPublish" @click="emit('publish')">Publish changes</button>
     </div>

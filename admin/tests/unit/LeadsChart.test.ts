@@ -23,6 +23,8 @@ describe('LeadsChart', () => {
     const w = mount(LeadsChart, { props: { daily } })
 
     expect(use).toHaveBeenCalledWith(['LineChart', 'Grid', 'Tooltip', 'SVG'])
+    await w.vm.$nextTick()
+    expect(init).toHaveBeenCalledTimes(1)
     expect(init).toHaveBeenCalledWith(expect.any(HTMLElement), null, { renderer: 'svg' })
     const opt = chart.setOption.mock.calls[0]![0] as { series: { data: number[]; lineStyle: { color: string } }[] }
     expect(opt.series[0]!.data).toEqual([2, 5])
@@ -35,5 +37,14 @@ describe('LeadsChart', () => {
     w.unmount()
     expect(disconnect).toHaveBeenCalled()
     expect(chart.dispose).toHaveBeenCalled()
+  })
+
+  it('shows "No leads yet" instead of a flat line when every count is zero', async () => {
+    vi.stubGlobal('ResizeObserver', RO)
+    const { default: LeadsChart } = await import('~/components/LeadsChart.vue')
+    const w = mount(LeadsChart, { props: { daily: [{ date: '2026-12-01', count: 0 }, { date: '2026-12-02', count: 0 }] } })
+    expect(w.text()).toContain('No leads yet')
+    expect(init).not.toHaveBeenCalled()
+    w.unmount()
   })
 })

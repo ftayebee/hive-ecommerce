@@ -10,6 +10,7 @@ export function displayValue(v: unknown): string {
 }
 
 export const leadName = (s: Pick<Submission, 'data'>) => displayValue(s.data?.name)
+// (data may be null for odd legacy rows; every reader goes through ?. or `?? {}`)
 export const leadEmail = (s: Pick<Submission, 'data'>) => displayValue(s.data?.email)
 
 const SAFE_EMAIL = /^[^\s@?&#%<>"'\\/:;,]+@[^\s@?&#%<>"'\\/:;,]+\.[^\s@?&#%<>"'\\/:;,]+$/

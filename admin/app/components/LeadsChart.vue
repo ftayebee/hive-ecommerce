@@ -4,7 +4,7 @@ import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import { graphic, init, use, type EChartsType } from 'echarts/core'
 import { SVGRenderer } from 'echarts/renderers'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 use([LineChart, GridComponent, TooltipComponent, SVGRenderer])
 
@@ -69,24 +69,34 @@ function option() {
   }
 }
 
-onMounted(() => {
-  if (!el.value) return
-  chart = init(el.value, null, { renderer: 'svg' })
-  chart.setOption(option())
-  ro = new ResizeObserver(() => chart?.resize())
-  ro.observe(el.value)
-})
-watch(() => props.daily, () => chart?.setOption(option(), { notMerge: true }), { deep: true })
-onBeforeUnmount(() => {
+const empty = computed(() => total.value === 0)
+
+function teardown() {
   ro?.disconnect()
   ro = null
   chart?.dispose()
   chart = null
-})
+}
+
+// The chart box only exists while there is data: create / dispose the chart as it comes and goes.
+watch(el, (node) => {
+  teardown()
+  if (!node) return
+  chart = init(node, null, { renderer: 'svg' })
+  chart.setOption(option())
+  ro = new ResizeObserver(() => chart?.resize())
+  ro.observe(node)
+}, { flush: 'post' })
+watch(() => props.daily, () => chart?.setOption(option(), { notMerge: true }), { deep: true })
+onBeforeUnmount(teardown)
 </script>
 
 <template>
-  <div role="img" :aria-label="label" class="relative h-56 w-full">
+  <div v-if="empty" class="text-slate flex h-56 w-full flex-col items-center justify-center rounded-xl border border-dashed border-[var(--color-line)] text-sm">
+    <p class="text-navy font-medium">No leads yet</p>
+    <p class="mt-1">New submissions from the site's forms will show up here by day.</p>
+  </div>
+  <div v-else role="img" :aria-label="label" class="relative h-56 w-full">
     <div ref="el" class="absolute inset-0" aria-hidden="true" />
   </div>
 </template>

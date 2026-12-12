@@ -35,8 +35,9 @@ const rows = computed(() => {
   const s = sub.value
   if (!s) return []
   const labels = s.fieldLabels ?? {}
-  const keys = [...Object.keys(labels).filter((k) => k in s.data), ...Object.keys(s.data).filter((k) => !(k in labels))]
-  return keys.map((k) => ({ key: k, label: labels[k] ?? k, value: displayValue(s.data[k]) }))
+  const data = s.data ?? {}
+  const keys = [...Object.keys(labels).filter((k) => k in data), ...Object.keys(data).filter((k) => !(k in labels))]
+  return keys.map((k) => ({ key: k, label: labels[k] ?? k, value: displayValue(data[k]) }))
 })
 const pageUrl = computed(() => safeHttpUrl(sub.value?.page))
 const mailto = computed(() => (sub.value ? replyHref(leadEmail(sub.value), 'Re: your message to Hive Ecommerce') : null))
