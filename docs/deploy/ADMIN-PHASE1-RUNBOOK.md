@@ -151,7 +151,7 @@ Merging to `main` triggers `site-publish` for any change outside `backend/`, `ad
 
 1. **(owner)** Complete sections 1 to 5 (including the `mkdir` in section 2 and all secrets).
 2. **(owner)** GitHub > Actions > "site-publish" > the "..." menu > **Disable workflow**. While disabled, pushes do not rebuild the site and the old site (with `submit.php`) keeps working.
-3. Merge `admin-phase-1` into `main`. `ci` runs; `deploy-backend` (changes under `backend/`) and `deploy-admin` (changes under `admin/`) run. Check each run is green. If `deploy-backend` fails at "Migrate and cache", the usual causes are a missing `.env` (finish section 3) or missing `storage/` folders (section 2); fix and re-run the workflow.
+3. Merge `admin-phase-1` into `main`. `ci` runs; `deploy-backend` (changes under `backend/`) and `deploy-admin` (changes under `admin/`) run. Check each run is green. If `deploy-backend` fails at "Migrate and cache", the usual causes are a missing `.env` (finish section 3) or missing `storage/` folders (section 2); fix it and use **Re-run jobs** (Re-run all jobs) on that run in Actions. A `.env` or `storage/` fix needs no code change, so re-running the same run works; these two workflows have no manual "Run workflow" button.
 4. Over SSH, in `~/domains/api.hiveecommerce.com/laravel`:
 
 ```bash
@@ -210,9 +210,9 @@ Only after sections 7, 8 and 9 are done:
 
 ## 11. Rollback
 
-- **Site (the switch went wrong):** first disable the "site-publish" workflow in GitHub so nothing rebuilds it. Then re-upload the previous site zip from `deploy/package/` (see `deploy/PUBLISH.md`, manual fallback) into `public_html/`, deleting the stale `_nuxt/` folder first as described there. That build posts to `/api/submit.php`, which still works for the first 7 days because `submit.php` and `hive-config.php` were not touched. Leads that reached the API in the meantime stay in the admin inbox.
-- **Backend:** re-run `deploy-backend` on the last good commit (Actions > Run workflow on a good ref, or revert and push). Migrations only add tables and columns; do not run `migrate:rollback` in production unless the developer says so. To restore data: first take a fresh dump of the current database (`mysqldump -u DBUSER -p DBNAME > before-restore.sql`), then take the latest backup zip in `storage/app/backups`, unzip it and import the `.sql` with `mysql`.
-- **Admin:** revert the commit and push; `deploy-admin` re-uploads the previous build.
+- **Site (the switch went wrong):** first disable the "site-publish" workflow in GitHub so nothing rebuilds it. Then re-upload the last manual site zip from `deploy/package/` (it may be older than the latest site content, so recent edits will be missing until the pipeline is working again) (see `deploy/PUBLISH.md`, manual fallback) into `public_html/`, deleting the stale `_nuxt/` folder first as described there. That build posts to `/api/submit.php`, which still works for the first 7 days because `submit.php` and `hive-config.php` were not touched. Leads that reached the API in the meantime stay in the admin inbox.
+- **Backend:** to roll back the API, either open the last good `deploy-backend` run in Actions and choose **Re-run all jobs** (this redeploys that run's commit), or `git revert` the bad commit and push to `main`. Migrations only add tables and columns; do not run `migrate:rollback` in production unless the developer says so. To restore data: first take a fresh dump of the current database (`mysqldump -u DBUSER -p DBNAME > before-restore.sql`), then take the latest backup zip in `storage/app/backups`, unzip it and import the `.sql` with `mysql`.
+- **Admin:** either **Re-run all jobs** on the last good `deploy-admin` run in Actions (redeploys that run's commit), or `git revert` the bad commit and push to `main`.
 - **Emergency stop of the pipeline:** disable the workflow in GitHub (Actions > the workflow > Disable) or remove the `HIVE_GITHUB_TOKEN` line from `.env` (then run `php artisan config:cache`). Publishing in the admin will then fail visibly instead of building.
 
 ## 12. Local development
