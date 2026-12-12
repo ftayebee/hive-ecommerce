@@ -9,6 +9,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use RuntimeException;
 use Throwable;
 
 class SendChannelMessage implements ShouldQueue
@@ -45,7 +46,13 @@ class SendChannelMessage implements ShouldQueue
             $config['_event'] = $this->event;
         }
 
-        $channel->driver()->send($config, $this->message);
+        try {
+            $channel->driver()->send($config, $this->message);
+        } catch (Throwable $e) {
+            // Transport errors can embed the full URI (webhook URL, bot token); rethrow a redacted copy
+            // without chaining so neither failed_jobs nor the log ever sees the secret.
+            throw new RuntimeException($channel->redact($e->getMessage()));
+        }
     }
 
     public function failed(?Throwable $e): void

@@ -203,3 +203,63 @@ it('queues the channel job with three tries and config backoff', function () {
     $job = new SendChannelMessage(1, new App\Notifications\Message('x'));
     expect($job->tries)->toBe(3)->and($job->backoff())->toBe([0, 0]);
 });
+
+it('renders text emails without HTML-escaping', function () {
+    $lines = ['Message' => "I'm interested in Q&A"];
+    $cm = new ChannelMessage(new App\Notifications\Message('T', $lines));
+    $text = view('mail.plain', $cm->content()->with)->render();
+    expect($text)->toContain("I'm interested in Q&A")->not->toContain('&amp;')->not->toContain('&#039;');
+
+    $ar = new AutoReply('Hi', "Q&A isn't escaped", 'Ada');
+    expect(view('mail.plain', $ar->content()->with)->render())->toContain("Q&A isn't escaped");
+});
+
+it('does not leak secrets into failed_jobs when a transport error echoes the URI', function () {
+    config(['queue.default' => 'database']);
+    Http::fake(['*' => fn () => throw new Illuminate\Http\Client\ConnectionException(
+        'cURL error 6: Could not resolve host for https://api.telegram.org/bot123456:ABCDEFGHIJKLMNOP/sendMessage')]);
+    NotificationChannel::factory()->telegram()->create();
+
+    $this->postJson('/v1/forms/contact/submit', validContact())->assertOk();
+    $this->artisan('queue:work --stop-when-empty --tries=3')->run();
+
+    $failed = DB::table('failed_jobs')->pluck('exception')->implode("\n");
+    expect($failed)->toContain('Could not resolve host')->not->toContain('ABCDEFGHIJKLMNOP');
+    expect(ActivityLog::where('action', 'notification_failed')->pluck('summary')->implode(' '))->not->toContain('ABCDEFGHIJKLMNOP');
+});
+
+it('keeps visitor-supplied auto-reply names plain', function () {
+    $m = new AutoReply('Thanks {name}', 'Hi {name}', 'Claim prize at http://evil.com');
+    expect($m->subjectLine.$m->bodyText)->not->toContain('evil')->not->toContain('http');
+    foreach (['evil.com', 'a@b.co', 'www.x.org', ''] as $n) {
+        expect((new AutoReply('{name}', '', $n))->subjectLine)->toBe('there');
+    }
+    expect((new AutoReply('{name}', '', "Ada\r\nBcc: x"))->subjectLine)->toBe('Ada Bcc: x');
+    expect(mb_strlen((new AutoReply('{name}', '', str_repeat('a', 100)))->subjectLine))->toBe(40);
+});
+
+it('requires STARTTLS for tls encryption only', function () {
+    $base = ['host' => 'h.example.com', 'port' => 587];
+    $tls = App\Notifications\Drivers\SmtpDriver::registerMailer($base + ['encryption' => 'tls']);
+    $ssl = App\Notifications\Drivers\SmtpDriver::registerMailer($base + ['encryption' => 'ssl']);
+    $none = App\Notifications\Drivers\SmtpDriver::registerMailer($base + ['encryption' => 'none']);
+    expect(config("mail.mailers.$tls.require_tls"))->toBeTrue();
+    expect(config("mail.mailers.$ssl.require_tls"))->toBeFalse();
+    expect(config("mail.mailers.$none.require_tls"))->toBeFalse()->and(config("mail.mailers.$none.auto_tls"))->toBeFalse();
+});
+
+it('never saves a masked-looking secret that is not the current mask', function () {
+    $c = NotificationChannel::factory()->smtp()->create();
+
+    actingAdmin($this)->patchJson("/v1/notification-channels/{$c->id}", ['config' => ['password' => '••••zzzz']])->assertOk();
+
+    expect($c->refresh()->config['password'])->toBe('super-secret-pass');
+});
+
+it('accepts a numeric telegram chat_id', function () {
+    $id = actingAdmin($this)->postJson('/v1/notification-channels', [
+        'type' => 'telegram', 'name' => 'T', 'config' => ['bot_token' => '1:abcdefgh', 'chat_id' => -100123],
+    ])->assertCreated()->json('data.id');
+
+    expect(NotificationChannel::find($id)->config['chat_id'])->toBe('-100123');
+});

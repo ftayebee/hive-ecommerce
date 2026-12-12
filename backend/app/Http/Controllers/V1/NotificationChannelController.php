@@ -74,7 +74,9 @@ class NotificationChannelController extends Controller
         $incoming = (array) $request->input('config', []);
         foreach (NotificationChannel::SECRET_KEYS as $k) {
             // A masked value sent back unchanged keeps the stored secret.
-            if (array_key_exists($k, $incoming) && isset($stored[$k]) && $incoming[$k] === NotificationChannel::mask($stored[$k])) {
+            if (array_key_exists($k, $incoming) && isset($stored[$k])
+                && is_string($incoming[$k]) && str_starts_with($incoming[$k], '••••')) {
+                // Any masked-looking value is never a new secret: keep what is stored.
                 unset($incoming[$k]);
             }
         }
@@ -123,6 +125,9 @@ class NotificationChannelController extends Controller
 
     private function validated(Request $request, string $type, array $config, bool $creating): array
     {
+        if (isset($config['chat_id']) && is_int($config['chat_id'])) {
+            $config['chat_id'] = (string) $config['chat_id'];
+        }
         $presence = $creating ? 'required' : 'sometimes';
         $rules = [
             'name' => [$presence, 'string', 'max:120'],

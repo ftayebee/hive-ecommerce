@@ -23,6 +23,7 @@ class SmtpDriver implements ChannelDriver
             'username' => $config['username'] ?? null,
             'password' => $config['password'] ?? null,
             'auto_tls' => $enc !== 'none',
+            'require_tls' => $enc === 'tls',
             'timeout' => 15,
         ]]);
 

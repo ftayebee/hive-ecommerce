@@ -23,13 +23,13 @@ class NotifySubmission implements ShouldQueue
             $this->notify($event);
         } catch (Throwable $e) {
             // The lead is already stored; notification trouble must never surface to the visitor.
-            Log::error('Submission notification failed', ['error' => $e->getMessage()]);
+            Log::error('Submission notification failed', ['exception' => $e::class]);
         }
 
         try {
             $this->autoReply($event);
         } catch (Throwable $e) {
-            Log::error('Auto-reply failed', ['error' => $e->getMessage()]);
+            Log::error('Auto-reply failed', ['exception' => $e::class]);
             Activity::log('notification_failed', null, 'Auto-reply failed for submission #'.$event->submission->id, null);
         }
     }

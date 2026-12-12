@@ -27,7 +27,7 @@ class NotifyDeployment
             }
             Dispatcher::dispatch('deploy.'.$status, new Message('Site deployment '.$status, $lines, rtrim((string) config('hive.admin_url'), '/').'/deployments'));
         } catch (Throwable $e) {
-            Log::error('Deployment notification failed', ['error' => $e->getMessage()]);
+            Log::error('Deployment notification failed', ['exception' => $e::class]);
         }
     }
 }

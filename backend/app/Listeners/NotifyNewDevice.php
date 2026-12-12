@@ -20,7 +20,7 @@ class NotifyNewDevice implements ShouldQueue
                 'Browser' => mb_substr($event->userAgent, 0, 200),
             ]));
         } catch (Throwable $e) {
-            Log::error('New-device notification failed', ['error' => $e->getMessage()]);
+            Log::error('New-device notification failed', ['exception' => $e::class]);
         }
     }
 }
