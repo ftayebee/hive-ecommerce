@@ -76,7 +76,7 @@ class AuthController extends Controller
         $request->validate([
             'token' => ['required', 'string'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', PasswordRule::min(12)],
+            'password' => ['required', 'confirmed', PasswordRule::min(7)],
         ]);
 
         $status = Password::reset(

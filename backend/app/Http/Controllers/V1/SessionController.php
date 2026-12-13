@@ -62,7 +62,7 @@ class SessionController extends Controller
     {
         $data = $request->validate([
             'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', 'confirmed', PasswordRule::min(12)],
+            'password' => ['required', 'string', 'confirmed', PasswordRule::min(7)],
         ]);
 
         $user = $request->user();

@@ -1,5 +1,5 @@
-/** Mirrors the API rule (min 12, confirmed) so users see the problem before submitting. */
-export const PASSWORD_MIN = 12
+/** Mirrors the API rule (min 7, confirmed) so users see the problem before submitting. */
+export const PASSWORD_MIN = 7
 
 export function passwordProblem(password: string, confirmation: string): string | null {
   if (!password) return `Enter a password of at least ${PASSWORD_MIN} characters.`

@@ -22,7 +22,7 @@ class CreateAdmin extends Command
             return self::FAILURE;
         }
 
-        $pw = password('Password (min 12 characters)', validate: fn (string $v) => strlen($v) < 12 ? 'Use at least 12 characters.' : null);
+        $pw = password('Password (min 7 characters)', validate: fn (string $v) => strlen($v) < 7 ? 'Use at least 7 characters.' : null);
 
         User::create(['email' => $email, 'name' => $this->argument('name'), 'password' => $pw, 'role' => 'admin']);
         $this->info("Administrator {$email} created. Two-factor setup is required at first login.");

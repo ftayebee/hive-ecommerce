@@ -47,16 +47,16 @@ async function submit() {
     </template>
     <form v-else class="mt-6 space-y-4" novalidate @submit.prevent="submit">
       <p class="text-mist text-sm">
-        {{ invite ? 'You were invited as' : 'For' }} <span class="text-[#F4F7F2]">{{ email }}</span>. Use at least 12 characters.
+        {{ invite ? 'You were invited as' : 'For' }} <span class="text-[#F4F7F2]">{{ email }}</span>. Use at least 7 characters.
       </p>
       <input type="email" :value="email" autocomplete="username" class="sr-only" tabindex="-1" aria-hidden="true" readonly>
       <div>
         <label for="password" class="hx-label">{{ invite ? 'Password' : 'New password' }}</label>
         <input
-          id="password" v-model="password" type="password" autocomplete="new-password" minlength="12" required
+          id="password" v-model="password" type="password" autocomplete="new-password" minlength="7" required
           class="hx-input" :aria-invalid="touched && !!problem" aria-describedby="password-help"
         >
-        <p id="password-help" class="text-mist mt-1 text-xs">{{ password.length }}/12 characters minimum</p>
+        <p id="password-help" class="text-mist mt-1 text-xs">{{ password.length }}/7 characters minimum</p>
       </div>
       <div>
         <label for="password_confirmation" class="hx-label">Confirm password</label>

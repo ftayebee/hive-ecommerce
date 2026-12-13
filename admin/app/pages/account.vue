@@ -230,8 +230,8 @@ onMounted(loadSessions)
           </div>
           <div>
             <label for="new-password" class="hx-label">New password</label>
-            <input id="new-password" v-model="next" type="password" autocomplete="new-password" minlength="12" class="hx-input" :aria-invalid="pwTouched && !!pwProblem">
-            <p class="text-slate mt-1 text-xs">At least 12 characters. Changing it signs out your other sessions.</p>
+            <input id="new-password" v-model="next" type="password" autocomplete="new-password" minlength="7" class="hx-input" :aria-invalid="pwTouched && !!pwProblem">
+            <p class="text-slate mt-1 text-xs">At least 7 characters. Changing it signs out your other sessions.</p>
           </div>
           <div>
             <label for="new-password-confirm" class="hx-label">Confirm new password</label>

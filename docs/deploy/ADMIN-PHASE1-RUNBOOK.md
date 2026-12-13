@@ -177,7 +177,7 @@ On the server:
 php artisan hive:create-admin you@example.com "Your Name"
 ```
 
-It prompts for a password (at least 12 characters). Type it yourself; do not put it in a command line or script.
+It prompts for a password (at least 7 characters). Type it yourself; do not put it in a command line or script.
 
 **(owner)** Open `https://admin.hiveecommerce.com`, sign in, and follow the two-factor setup screen: scan the QR code with an authenticator app, enter the 6-digit code. There are **no recovery codes**: if possible, add the same QR code to a second authenticator (for example a password manager that stores TOTP) as a backup. An admin cannot reach any other screen until 2FA is enrolled. Other users are created on the Users page; editors are not forced into 2FA.
 

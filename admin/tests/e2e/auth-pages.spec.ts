@@ -16,10 +16,10 @@ test('invite link: "Set your password", 12-char minimum enforced before calling 
   await page.goto('/reset-password?token=tok123&email=new%40example.com&invite=1')
   await expect(page.getByRole('heading', { name: 'Set your password' })).toBeVisible()
 
-  await page.getByLabel('Password', { exact: true }).fill('short-pass1')
-  await page.getByLabel('Confirm password').fill('short-pass1')
+  await page.getByLabel('Password', { exact: true }).fill('short6')
+  await page.getByLabel('Confirm password').fill('short6')
   await page.getByRole('button', { name: 'Set password' }).click()
-  await expect(page.getByRole('alert')).toHaveText('Use at least 12 characters.')
+  await expect(page.getByRole('alert')).toHaveText('Use at least 7 characters.')
   expect(resets).toHaveLength(0)
 
   await page.getByLabel('Password', { exact: true }).fill('long-enough-pass')
