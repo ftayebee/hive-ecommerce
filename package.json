@@ -12,7 +12,7 @@
     "postinstall": "nuxt prepare",
     "typecheck": "vue-tsc -b --noEmit",
     "business-inputs": "node tools/business-inputs.mjs",
-    "test:tools": "node --test tools"
+    "test:tools": "node --test \"tools/**/*.test.mjs\""
   },
   "engines": {
     "node": ">=22.5"

@@ -1,0 +1,11 @@
+{
+  "//": "Stops Vite's TS transform walking up to parent tsconfigs that only exist after a site build (CI checks out admin alone).",
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["./**/*.ts"]
+}
