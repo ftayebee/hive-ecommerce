@@ -24,7 +24,7 @@ app/
     blocks/               PageHead, CtaGrow, FaqChapter, ServiceRow, LegalPage
     home/                 Homepage chapters (Hero, Practice, Ecosystem, Services, Process, Work, Proof, Why, Cta)
     work/                 WorkTile (displacement hover), WorkVisual (generated demo art)
-    form/                 AuditForm (2-step), ContactForm, FormField, FormShell
+    form/                 LeadForm (renders any published form from the export), FormField, FormShell
   composables/            usePageSeo (meta/OG/canonical/breadcrumb schema), useLeadForm, useGsap (lazy)
   plugins/                motion.client (reveals + lazy Lenis/GSAP), analytics.client (opt-in)
   data/                   ALL editable content (see §5)
@@ -38,6 +38,16 @@ public/
 deploy/hive-config.sample.php   Form endpoint configuration template
 tools/                    shoot.mjs (Playwright screenshots), qa-e2e.mjs (19 end-to-end checks), make-poster.mjs, bake-land.mjs, sheet.mjs, php-router, mock webhook
 ```
+
+### Three apps in one repo
+
+| App | Folder | Address | Local dev |
+|---|---|---|---|
+| Marketing site (Nuxt 4, static) | `/` | https://hiveecommerce.com | `npm run dev` (port 3000) |
+| API (Laravel 13, Sanctum, MySQL) | `backend/` | https://api.hiveecommerce.com | `php artisan serve` (port 8000), `php artisan test` |
+| Admin (Nuxt 4 SPA) | `admin/` | https://admin.hiveecommerce.com | `npm run dev` in `admin/` (port 3100), `npm run test` |
+
+The site's three lead forms render from the published form config (`GET /v1/export`, fetched at build time by `tools/fetch-export.mjs`) and post to the API. GitHub Actions (`.github/workflows`) test, build and deploy all three. Server setup, secrets, cutover and rollback: `docs/deploy/ADMIN-PHASE1-RUNBOOK.md`.
 
 ## 2. Architecture decisions
 
@@ -165,7 +175,7 @@ Copy `.env.example` to `.env`. All values are applied at build time.
 | Variable | Default | Purpose |
 |---|---|---|
 | `NUXT_PUBLIC_SITE_URL` | `https://hiveecommerce.com` | Canonicals, sitemap, OG URLs |
-| `NUXT_PUBLIC_FORM_ENDPOINT` | `/api/submit.php` | Where forms POST |
+| `NUXT_PUBLIC_API_BASE` | `https://api.hiveecommerce.com` | API that receives form submissions |
 | `NUXT_PUBLIC_TURNSTILE_SITE_KEY` | empty | Enables a Cloudflare Turnstile widget on forms |
 | `NUXT_PUBLIC_GA_ID` | empty | Loads GA4 (add a consent banner first for UK/EU traffic) |
 | `NUXT_PUBLIC_PLAUSIBLE_DOMAIN` | empty | Loads Plausible (cookieless) |
@@ -188,7 +198,7 @@ Server-side form settings (email, SMTP, webhook, Turnstile secret) live in **`hi
 
 **Updates:** edit content, run `npm run generate`, and re-upload `public_html` (delete old `_nuxt/` files first, or sync with deletion).
 
-**Alternative hosts:** Netlify, Vercel or Cloudflare Pages can serve `.output/public`. Forms then need a PHP-capable endpoint (set `NUXT_PUBLIC_FORM_ENDPOINT`) or a port of `submit.php` to a serverless function.
+**Alternative hosts:** Netlify, Vercel or Cloudflare Pages can serve `.output/public`. Forms post to the Laravel API (`NUXT_PUBLIC_API_BASE`), so the host only needs to serve static files.
 
 ## 8. Performance and accessibility budget
 

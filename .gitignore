@@ -6,7 +6,8 @@
 .cache
 dist
 node_modules
-app/data/generated/
+app/data/generated/*
+!app/data/generated/site-export.json
 
 # Logs / env
 logs

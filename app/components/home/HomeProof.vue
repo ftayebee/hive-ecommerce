@@ -13,36 +13,41 @@ const rules = [
 </script>
 
 <template>
-  <section data-stage="proof" data-index="Proof" class="sy wrap relative grid gap-14 md:grid-cols-12" aria-labelledby="proof-h">
-    <div class="md:col-span-5">
-      <p class="kicker mb-6" data-reveal>07 / Results</p>
-      <UiRise id="proof-h" text="Evidence,|*or it didn’t happen.*" class="d-lg" accent="text-deep" />
-      <ol class="mt-12 space-y-8">
-        <li v-for="(r, i) in rules" :key="r.t" data-reveal :style="{ '--d': `${i * 0.08}s` }" class="grid grid-cols-[2.5rem_1fr]">
-          <span class="meta pt-1 text-mute">0{{ i + 1 }}</span>
-          <div><h3 class="d-sm">{{ r.t }}</h3><p class="mt-2 text-mute">{{ r.d }}</p></div>
-        </li>
-      </ol>
-      <p class="mt-10 text-sm text-mute" data-reveal>Published case studies will appear here once clients approve them. We don’t invent statistics, logos or testimonials.</p>
-    </div>
-    <figure class="self-center md:col-span-6 md:col-start-7" data-reveal>
-      <div class="ink p-6 md:p-8">
-        <div class="flex items-center justify-between gap-4">
-          <p class="font-medium">Brand performance · 12 weeks</p>
-          <span class="kicker bg-chloro px-2 py-1 text-[.62rem] text-ink">Sample · illustrative data</span>
-        </div>
-        <div class="mt-6 grid grid-cols-2 gap-px bg-rule-d md:grid-cols-4">
-          <div v-for="m in [['TACoS', '11.1%'], ['Contribution', '24.6%'], ['Organic share', '61%'], ['Buy Box', '98%']]" :key="m[0]" class="bg-ink p-4">
-            <p class="meta text-mute-d">{{ m[0] }}</p><p class="mt-2 font-display text-3xl font-extrabold tabular-nums">{{ m[1] }}</p>
-          </div>
-        </div>
-        <div class="relative mt-6 h-44">
-          <div class="absolute inset-0 flex items-end gap-[3%]"><div v-for="(w, i) in weeks" :key="i" class="flex-1 bg-ink-3" :style="{ height: `${(w / max) * 100}%` }" /></div>
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible" aria-hidden="true"><path :d="path" fill="none" stroke="#61CE70" stroke-width="2" vector-effect="non-scaling-stroke" /></svg>
-        </div>
-        <div class="mt-3 flex gap-5 text-xs text-mute-d"><span class="flex items-center gap-2"><i class="size-2.5 bg-ink-3" />Total sales</span><span class="flex items-center gap-2"><i class="h-0.5 w-4 bg-chloro" />TACoS</span></div>
+  <section data-stage="hxLight" data-index="Proof" class="hx-sy" aria-labelledby="proof-h">
+    <div class="mx-auto grid max-w-[1240px] gap-14 px-6 sm:px-10 lg:grid-cols-12 lg:items-center">
+      <div class="lg:col-span-5">
+        <p class="hx-eyebrow hx-eyebrow-dot" data-reveal>Results</p>
+        <HomeHxTitle id="proof-h" text="Evidence,|*or It Didn’t Happen.*" class="hx-h2 mt-6" />
+        <ol class="mt-10 space-y-6">
+          <li v-for="(r, i) in rules" :key="r.t" data-reveal :style="{ '--d': `${i * 0.08}s` }" class="grid grid-cols-[2.75rem_1fr] gap-3">
+            <span class="grid size-9 place-items-center rounded-full bg-chloro/15 text-[.8rem] font-bold text-leaf">0{{ i + 1 }}</span>
+            <div><h3 class="hx-h3 text-[1.15rem]! text-navy">{{ r.t }}</h3><p class="mt-1.5 text-slate">{{ r.d }}</p></div>
+          </li>
+        </ol>
+        <p class="mt-8 text-[.9rem] text-slate" data-reveal>Published case studies will appear here once clients approve them. We don’t invent statistics, logos or testimonials.</p>
       </div>
-      <figcaption class="mt-3 text-sm text-mute">The reporting format every client receives. Figures shown are sample data, not client results.</figcaption>
-    </figure>
+      <figure class="lg:col-span-7" data-reveal>
+        <div class="relative overflow-hidden rounded-[28px] bg-panel p-6 text-white shadow-[0_40px_80px_-40px_rgb(11_19_16/.7)] md:p-8">
+          <div class="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-chloro/20 blur-3xl" />
+          <div class="relative flex flex-wrap items-center justify-between gap-3">
+            <p class="font-semibold">Brand performance · 12 weeks</p>
+            <span class="rounded-full bg-chloro px-3 py-1 text-[.68rem] font-bold tracking-[.08em] text-[#0E1B12] uppercase">Sample · illustrative data</span>
+          </div>
+          <div class="relative mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div v-for="m in [['TACoS', '11.1%'], ['Contribution', '24.6%'], ['Organic share', '61%'], ['Buy Box', '98%']]" :key="m[0]" class="rounded-2xl bg-white/[.05] p-4 shadow-[inset_0_0_0_1px_rgb(255_255_255/.07)]">
+              <p class="text-[.78rem] text-white/60">{{ m[0] }}</p><p class="mt-2 text-[1.7rem] font-semibold tracking-tight tabular-nums">{{ m[1] }}</p>
+            </div>
+          </div>
+          <div class="relative mt-6 h-48 rounded-2xl bg-white/[.03] p-4 shadow-[inset_0_0_0_1px_rgb(255_255_255/.06)]">
+            <div class="relative size-full">
+              <div class="absolute inset-0 flex items-end gap-[3%]"><div v-for="(w, i) in weeks" :key="i" class="flex-1 rounded-t-md bg-white/10" :style="{ height: `${(w / max) * 100}%` }" /></div>
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible" aria-hidden="true"><path :d="path" fill="none" stroke="#61CE70" stroke-width="2.5" vector-effect="non-scaling-stroke" /></svg>
+            </div>
+          </div>
+          <div class="relative mt-4 flex gap-5 text-[.78rem] text-white/60"><span class="flex items-center gap-2"><i class="size-2.5 rounded-sm bg-white/20" />Total sales</span><span class="flex items-center gap-2"><i class="h-0.5 w-4 bg-chloro" />TACoS</span></div>
+        </div>
+        <figcaption class="mt-3 text-[.9rem] text-slate">The reporting format every client receives. Figures shown are sample data, not client results.</figcaption>
+      </figure>
+    </div>
   </section>
 </template>

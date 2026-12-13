@@ -1,5 +1,7 @@
 # Publishing to hiveecommerce.com (Hostinger)
 
+> **Normal updates no longer use this page.** Site changes go live by pushing to `main` (the `site-publish` GitHub workflow builds and uploads the site), or by pressing **Publish changes** / **Rebuild site** in the admin at https://admin.hiveecommerce.com. Server setup and cutover are in `docs/deploy/ADMIN-PHASE1-RUNBOOK.md`. The manual zip path below is kept as the **fallback** (and the rollback) only.
+
 The upload package is in `deploy/package/`:
 
 | File | Goes to |
@@ -22,6 +24,6 @@ The upload package is in `deploy/package/`:
 7. **Test:** open https://hiveecommerce.com, then submit the forms at `/growth-audit/` and `/contact/` and confirm the emails arrive.
 8. **Google Search Console:** add the domain and submit `https://hiveecommerce.com/sitemap.xml`.
 
-## Updating later
+## Updating later (manual fallback)
 
 Run `npm run generate`, rebuild the zip (or upload `.output/public/` by FTP), delete the old `public_html/_nuxt/` folder, then extract the new files over the top. `hive-config.php` stays where it is.

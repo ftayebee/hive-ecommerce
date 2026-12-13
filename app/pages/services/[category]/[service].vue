@@ -154,7 +154,7 @@ useSchemaOrg([{
           <p class="lede mt-6 text-mute-d">Send a short note and a strategist will reply with next steps. Want the full picture? Request a free growth audit instead.</p>
           <UiBtn to="/growth-audit/" variant="line-light" class="mt-8">Free growth audit</UiBtn>
         </div>
-        <div class="md:col-span-6 md:col-start-7"><FormContactForm :service="service.title" form-type="service-inquiry" compact light /></div>
+        <div class="md:col-span-6 md:col-start-7"><FormLeadForm form-key="service-inquiry" :context="{ service: service.title }" compact light /></div>
       </div>
     </section>
   </div>

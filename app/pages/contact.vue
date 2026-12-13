@@ -17,7 +17,7 @@ const faqs = [
   <div>
     <BlocksPageHead title="Say *hello.*" kicker="Contact" intro="Tell us where you sell and what you want to change. A strategist will reply with practical next steps, not a sales script." :crumbs="[{ name: 'Contact', path: '/contact/' }]" />
     <section data-stage="quiet" data-index="Message" class="wrap grid gap-16 pb-[var(--sy)] md:grid-cols-12" aria-label="Contact form and channels">
-      <div class="md:col-span-7"><FormContactForm /></div>
+      <div class="md:col-span-7"><FormLeadForm form-key="contact" /></div>
       <aside class="md:col-span-4 md:col-start-9" aria-label="Other ways to reach us">
         <NuxtLink to="/growth-audit/" class="ink group block p-7" data-cursor="Start">
           <p class="kicker text-chloro">Recommended</p>

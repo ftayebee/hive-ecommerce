@@ -10,6 +10,8 @@ const SITE_URL = process.env.NUXT_PUBLIC_SITE_URL || 'https://hiveecommerce.com'
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   devtools: { enabled: false },
+  // The Laravel API and the admin app live in this repo but are not part of the site build.
+  ignore: ['backend/**', 'admin/**'],
   // Set HIVE_DEBUG_HYDRATION=1 to get detailed hydration-mismatch logs in a production build.
   debug: process.env.HIVE_DEBUG_HYDRATION ? { hydration: true } : false,
 
@@ -38,7 +40,8 @@ export default defineNuxtConfig({
         { name: 'format-detection', content: 'telephone=no' },
       ],
       link: [
-        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', type: 'image/png', sizes: '48x48', href: '/favicon.png' },
+        { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/icon-192.png' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
         { rel: 'preload', href: '/fonts/cabinet-grotesk-800.woff2', as: 'font', type: 'font/woff2', crossorigin: '' },
         { rel: 'preload', href: '/fonts/satoshi-400.woff2', as: 'font', type: 'font/woff2', crossorigin: '' },
@@ -60,9 +63,9 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       siteUrl: SITE_URL,
-      /** Absolute or relative URL of the PHP form endpoint (see public/api/submit.php) */
-      formEndpoint: process.env.NUXT_PUBLIC_FORM_ENDPOINT || '/api/submit.php',
-      /** Optional Cloudflare Turnstile site key — leave empty to disable */
+      /** Base URL of the Laravel API that receives form submissions (public, no secrets) */
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'https://api.hiveecommerce.com',
+      /** Optional Cloudflare Turnstile site key — falls back to the site export's setting */
       turnstileSiteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY || '',
       /** Optional analytics */
       gaId: process.env.NUXT_PUBLIC_GA_ID || '',

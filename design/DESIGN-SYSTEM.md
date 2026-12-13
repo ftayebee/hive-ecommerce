@@ -90,3 +90,16 @@ Each of the 37 service pages uses its solution line's organism **form** and a de
 | Diagnostic | Problem → Solution → Process → Deliverables | Numbered problems; inclusions as a grid |
 | Blueprint | Process → Problem → Solution → Deliverables | Inclusions as specification rows |
 | Exhibit | Solution → Problem → Process → Deliverables | Problems as pull quotes; inclusions as a horizontal specimen strip |
+
+## 8. Home page: "hx" product look (2026-12-12)
+
+The home page was redesigned to match the HiveLabs BD family look (clean, product-style) and **departs from sections 2–4 on purpose**. Everything is scoped to `.hx` (page root) and `html.home-hx`, so inner pages keep the editorial system above.
+
+| Piece | Rule |
+|---|---|
+| Type | Inter Variable (SIL OFL, `/fonts/inter-var-latin.woff2`), sentence/title case, `hx-h1` / `hx-h2` / `hx-h3`, accent words via `*word*` in `HomeHxTitle` (green gradient `hx-accent`) |
+| Palette | `cream #F7F8F2` base · `navy #13253A` headlines · `slate #5B6560` body · `line #E3E6DD` · `panel #0B1310` dark panels · `leaf #23964A` green text · `chloro` buttons (navy text on chloro for contrast) |
+| Surfaces | `hx-card` (white, soft shadow), `hx-glass` (hero status cards), `hx-chip`, rounded dark `.hx-panel` (fill painted behind the canvas like `.chapter-ink`) |
+| Chrome | Floating white pill nav (`SiteTopBar`, site-wide); on home the footer becomes a rounded panel |
+| WebGL | `webgl/hive.ts`: instanced honeycomb (one draw call) driven by noise, a centre-out growth wave, pointer lift and a click shockwave. Inside any `.hx-panel` / `.chapter-ink` rect the cells render as glowing ink (per-pixel mask from `Stage.panelSource`), elsewhere as a light field. Presets `hxHero`, `hxIdea`, `hxLight`, `hxGlobe`, `hxPanel`, `hxCta`; the footer uses the hive when `scene: 'hive'` |
+| Honesty | Hero cards and the before/after mock show product states, not results; sample figures stay labelled as sample data |

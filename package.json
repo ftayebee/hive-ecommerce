@@ -7,11 +7,12 @@
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build",
-    "generate": "nuxt generate",
+    "generate": "node tools/fetch-export.mjs && nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "typecheck": "vue-tsc -b --noEmit",
-    "business-inputs": "node tools/business-inputs.mjs"
+    "business-inputs": "node tools/business-inputs.mjs",
+    "test:tools": "node --test \"tools/**/*.test.mjs\""
   },
   "engines": {
     "node": ">=22.5"
@@ -41,6 +42,7 @@
     "@types/three": "^0.187.0",
     "playwright-core": "^1.65.1",
     "typescript": "^6.0.3",
-    "vue-tsc": "^3.3.14"
+    "vue-tsc": "^3.3.14",
+    "yaml": "^2.9.1"
   }
 }

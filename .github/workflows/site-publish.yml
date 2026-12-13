@@ -1,0 +1,163 @@
+name: site-publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      deployment_id:
+        description: Deployment id from the API (empty for manual runs)
+        type: string
+        required: false
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'backend/**'
+      - 'admin/**'
+      - 'docs/**'
+
+# One build at a time; a newer run waits instead of cancelling the one in flight.
+concurrency:
+  group: site-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - id: checkout
+        name: Checkout
+        uses: actions/checkout@v4
+
+      - id: node
+        name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # The callback helper lives in the repo, so checkout comes first; it is the earliest the run can report.
+      - id: report_running
+        name: Report running to the API
+        continue-on-error: true
+        env:
+          DEPLOYMENT_ID: ${{ inputs.deployment_id }}
+          HIVE_API_URL: ${{ secrets.HIVE_API_URL }}
+          DEPLOY_CALLBACK_SECRET: ${{ secrets.DEPLOY_CALLBACK_SECRET }}
+        run: node tools/deploy/callback.mjs running
+
+      - id: install
+        name: Install dependencies
+        run: npm ci
+
+      - id: build
+        name: Generate the site
+        env:
+          HIVE_API_URL: ${{ secrets.HIVE_API_URL }}
+          HIVE_EXPORT_TOKEN: ${{ secrets.HIVE_EXPORT_TOKEN }}
+        run: |
+          echo "::add-mask::$HIVE_EXPORT_TOKEN"
+          npm run generate
+
+      - id: manifest
+        name: Build the new manifest
+        run: node tools/deploy/manifest.mjs build .output/public > new-manifest.json
+
+      - id: ssh_setup
+        name: Configure SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          echo "::add-mask::$SSH_HOST"
+          echo "::add-mask::$SSH_USER"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf "%s\n" "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Pinned host key from the SSH_KNOWN_HOSTS secret; no trust-on-first-use.
+          printf "%s\n" "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          {
+            echo "Host deploy-target"
+            echo "  HostName $SSH_HOST"
+            echo "  Port $SSH_PORT"
+            echo "  User $SSH_USER"
+            echo "  IdentityFile ~/.ssh/deploy_key"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking yes"
+          } > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+
+      - id: old_manifest
+        name: Fetch the previous manifest
+        env:
+          SITE_PATH: ${{ secrets.SITE_PATH }}
+        run: |
+          : "${SITE_PATH:?SITE_PATH is empty}"
+          case "$SITE_PATH" in /*/*) ;; *) echo "SITE_PATH must be an absolute path at least two levels deep"; exit 1;; esac
+          echo "::add-mask::$SITE_PATH"
+          Q=$(printf '%q' "$SITE_PATH")
+          ssh deploy-target "cat $Q/.deploy-manifest.json" > old-manifest.json 2>/dev/null || echo '{"files":[]}' > old-manifest.json
+          node tools/deploy/manifest.mjs stale old-manifest.json new-manifest.json > stale.txt
+          echo "Stale files to remove: $(wc -l < stale.txt)"
+
+      - id: upload
+        name: Upload the site (additive only)
+        env:
+          SITE_PATH: ${{ secrets.SITE_PATH }}
+        run: |
+          : "${SITE_PATH:?SITE_PATH is empty}"
+          case "$SITE_PATH" in /*/*) ;; *) echo "SITE_PATH must be an absolute path at least two levels deep"; exit 1;; esac
+          rsync -az .output/public/ "deploy-target:$SITE_PATH/"
+
+      - id: remove_stale
+        name: Remove files the previous deploy wrote and this one dropped
+        env:
+          SITE_PATH: ${{ secrets.SITE_PATH }}
+        run: |
+          : "${SITE_PATH:?SITE_PATH is empty}"
+          case "$SITE_PATH" in /*/*) ;; *) echo "SITE_PATH must be an absolute path at least two levels deep"; exit 1;; esac
+          Q=$(printf '%q' "$SITE_PATH")
+          if [ -s stale.txt ]; then
+            ssh deploy-target "cd $Q && xargs -r -d '\n' rm -f --" < stale.txt
+            # Prune only the directories those files lived in, deepest first; rmdir refuses non-empty ones.
+            awk '{n=split($0,a,"/"); p=""; for(i=1;i<n;i++){p=p (i>1?"/":"") a[i]; print p}}' stale.txt | sort -u \
+              | awk '{print gsub("/","/") " " $0}' | sort -rn | cut -d' ' -f2- > stale-dirs.txt
+            if [ -s stale-dirs.txt ]; then
+              ssh deploy-target "cd $Q && xargs -r -d '\n' rmdir 2>/dev/null || true" < stale-dirs.txt
+            fi
+          fi
+
+      - id: upload_manifest
+        name: Upload the new manifest
+        env:
+          SITE_PATH: ${{ secrets.SITE_PATH }}
+        run: |
+          : "${SITE_PATH:?SITE_PATH is empty}"
+          case "$SITE_PATH" in /*/*) ;; *) echo "SITE_PATH must be an absolute path at least two levels deep"; exit 1;; esac
+          rsync -az new-manifest.json "deploy-target:$SITE_PATH/.deploy-manifest.json"
+
+      - id: report_success
+        name: Report success to the API
+        env:
+          DEPLOYMENT_ID: ${{ inputs.deployment_id }}
+          HIVE_API_URL: ${{ secrets.HIVE_API_URL }}
+          DEPLOY_CALLBACK_SECRET: ${{ secrets.DEPLOY_CALLBACK_SECRET }}
+        run: node tools/deploy/callback.mjs success
+
+      - name: Report failure to the API
+        if: failure() || cancelled()
+        env:
+          DEPLOYMENT_ID: ${{ inputs.deployment_id }}
+          HIVE_API_URL: ${{ secrets.HIVE_API_URL }}
+          DEPLOY_CALLBACK_SECRET: ${{ secrets.DEPLOY_CALLBACK_SECRET }}
+          STEPS_JSON: ${{ toJSON(steps) }}
+        run: |
+          STEP=$(node -e "const s=JSON.parse(process.env.STEPS_JSON);console.log(Object.keys(s).find(k=>s[k].conclusion==='failure')||'unknown')")
+          if [ ! -f tools/deploy/callback.mjs ]; then echo "Checkout did not complete; cannot report"; exit 0; fi
+          node tools/deploy/callback.mjs failed "Build failed at step: $STEP"

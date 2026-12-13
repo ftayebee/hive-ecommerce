@@ -1,0 +1,101 @@
+name: deploy-backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend.yml'
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+
+      - name: Install production dependencies
+        working-directory: backend
+        run: composer install --no-dev -o --no-interaction --prefer-dist
+
+      - id: ssh_setup
+        name: Configure SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          echo "::add-mask::$SSH_HOST"
+          echo "::add-mask::$SSH_USER"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf "%s\n" "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Pinned host key from the SSH_KNOWN_HOSTS secret; no trust-on-first-use.
+          printf "%s\n" "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          {
+            echo "Host deploy-target"
+            echo "  HostName $SSH_HOST"
+            echo "  Port $SSH_PORT"
+            echo "  User $SSH_USER"
+            echo "  IdentityFile ~/.ssh/deploy_key"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking yes"
+          } > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+
+      - name: Enter maintenance mode
+        env:
+          API_PATH: ${{ secrets.API_PATH }}
+        run: |
+          : "${API_PATH:?API_PATH is empty}"
+          case "$API_PATH" in /*/*) ;; *) echo "API_PATH must be an absolute path at least two levels deep"; exit 1;; esac
+          Q=$(printf '%q' "$API_PATH")
+          # Tolerated to fail on the first deploy, when artisan is not on the server yet.
+          ssh deploy-target "cd $Q && php artisan down --retry=15" || echo "Could not enter maintenance mode, continuing"
+
+      - name: Upload the API (keeps .env and storage/ on the server)
+        env:
+          API_PATH: ${{ secrets.API_PATH }}
+        run: |
+          : "${API_PATH:?API_PATH is empty}"
+          case "$API_PATH" in /*/*) ;; *) echo "API_PATH must be an absolute path at least two levels deep"; exit 1;; esac
+          echo "::add-mask::$API_PATH"
+          rsync -az \
+            --exclude='/.env' --exclude='/.env.*' --exclude='/storage/' --exclude='/tests/' \
+            --exclude='/bootstrap/cache/*.php' --exclude='/database/*.sqlite' --exclude='.git*' \
+            backend/ "deploy-target:$API_PATH/"
+
+      - name: Migrate and cache
+        env:
+          API_PATH: ${{ secrets.API_PATH }}
+        run: |
+          : "${API_PATH:?API_PATH is empty}"
+          case "$API_PATH" in /*/*) ;; *) echo "API_PATH must be an absolute path at least two levels deep"; exit 1;; esac
+          Q=$(printf '%q' "$API_PATH")
+          ssh deploy-target "cd $Q && rm -f bootstrap/cache/packages.php bootstrap/cache/services.php bootstrap/cache/config.php bootstrap/cache/routes-v7.php bootstrap/cache/events.php && php artisan migrate --force && php artisan config:clear && php artisan route:clear && php artisan view:clear && php artisan event:clear && php artisan config:cache && php artisan route:cache && php artisan event:cache"
+
+      - name: Leave maintenance mode
+        if: always()
+        env:
+          API_PATH: ${{ secrets.API_PATH }}
+        run: |
+          : "${API_PATH:?API_PATH is empty}"
+          case "$API_PATH" in /*/*) ;; *) echo "API_PATH must be an absolute path at least two levels deep"; exit 1;; esac
+          Q=$(printf '%q' "$API_PATH")
+          ssh deploy-target "cd $Q && php artisan up" || echo "Could not leave maintenance mode (nothing to undo on a first deploy)"

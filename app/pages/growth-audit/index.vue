@@ -41,7 +41,7 @@ const faqs = [
           <p class="mt-6 text-sm text-mute-d" data-reveal>No obligation · Read-only access · {{ site.contact.responseTime }}</p>
         </div>
         <div class="lg:col-span-5 lg:col-start-8">
-          <div class="on-paper bg-bone p-6 text-ink md:p-10 lg:sticky lg:top-24"><FormAuditForm /></div>
+          <div class="on-paper bg-bone p-6 text-ink md:p-10 lg:sticky lg:top-24"><FormLeadForm form-key="growth-audit" heading="Request your free audit" step-note="About a minute. Step 2 is optional." /></div>
         </div>
       </div>
     </section>

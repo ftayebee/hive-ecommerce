@@ -1,0 +1,356 @@
+{
+  "contact": {
+    "key": "contact",
+    "title": "Contact",
+    "submitLabel": "Send message",
+    "successMessage": "Message received. A strategist will reply by email, usually within one business day.",
+    "steps": [
+      {
+        "title": "Your message"
+      }
+    ],
+    "fields": [
+      {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true,
+        "visible": true,
+        "width": "half",
+        "step": 1,
+        "max": 120,
+        "autocomplete": "name",
+        "requiredMessage": "Please enter your name."
+      },
+      {
+        "name": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true,
+        "visible": true,
+        "width": "half",
+        "step": 1,
+        "max": 200,
+        "autocomplete": "email",
+        "locked": true,
+        "requiredMessage": "Please enter your email."
+      },
+      {
+        "name": "company",
+        "type": "text",
+        "label": "Company or brand",
+        "required": false,
+        "visible": true,
+        "width": "half",
+        "step": 1,
+        "autocomplete": "organization"
+      },
+      {
+        "name": "interest",
+        "type": "select",
+        "label": "Interested in",
+        "required": false,
+        "visible": true,
+        "width": "half",
+        "step": 1,
+        "options": [
+          "Amazon Growth",
+          "Walmart Marketplace",
+          "Product Research & Sourcing",
+          "Creative & Branding",
+          "Marketplace Expansion",
+          "Operations & Management",
+          "eCommerce Technology",
+          "Not sure yet"
+        ]
+      },
+      {
+        "name": "message",
+        "type": "textarea",
+        "label": "How can we help?",
+        "required": true,
+        "visible": true,
+        "width": "full",
+        "step": 1,
+        "min": 10,
+        "max": 3000,
+        "requiredMessage": "Please enter a short message."
+      },
+      {
+        "name": "consent",
+        "type": "checkbox",
+        "label": "Consent",
+        "required": true,
+        "visible": true,
+        "width": "full",
+        "step": 1,
+        "locked": true,
+        "help": "I agree that Hive Ecommerce may contact me about this inquiry, as described in the Privacy Policy.",
+        "requiredMessage": "Please confirm you agree so we can reply."
+      }
+    ],
+    "notifyChannels": [],
+    "notifyEmails": [],
+    "autoReply": {
+      "enabled": false,
+      "subject": "",
+      "body": ""
+    }
+  },
+  "service-inquiry": {
+    "key": "service-inquiry",
+    "title": "Service inquiry",
+    "submitLabel": "Send message",
+    "successMessage": "Message received. A strategist will reply by email, usually within one business day.",
+    "steps": [
+      {
+        "title": "Your message"
+      }
+    ],
+    "fields": [
+      {
+        "name": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true,
+        "visible": true,
+        "width": "half",
+        "step": 1,
+        "max": 120,
+        "autocomplete": "name",
+        "requiredMessage": "Please enter your name."
+      },
+      {
+        "name": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true,
+        "visible": true,
+        "width": "half",
+        "step": 1,
+        "max": 200,
+        "autocomplete": "email",
+        "locked": true,
+        "requiredMessage": "Please enter your email."
+      },
+      {
+        "name": "store",
+        "type": "text",
+        "label": "Store URL or brand",
+        "required": false,
+        "visible": true,
+        "width": "full",
+        "step": 1,
+        "max": 300
+      },
+      {
+        "name": "message",
+        "type": "textarea",
+        "label": "What would you like help with?",
+        "required": true,
+        "visible": true,
+        "width": "full",
+        "step": 1,
+        "min": 10,
+        "max": 3000,
+        "requiredMessage": "Please enter a short message."
+      },
+      {
+        "name": "consent",
+        "type": "checkbox",
+        "label": "Consent",
+        "required": true,
+        "visible": true,
+        "width": "full",
+        "step": 1,
+        "locked": true,
+        "help": "I agree that Hive Ecommerce may contact me about this inquiry, as described in the Privacy Policy.",
+        "requiredMessage": "Please confirm you agree so we can reply."
+      }
+    ],
+    "notifyChannels": [],
+    "notifyEmails": [],
+    "autoReply": {
+      "enabled": false,
+      "subject": "",
+      "body": ""
+    }
+  },
+  "growth-audit": {
+    "key": "growth-audit",
+    "title": "Growth audit",
+    "submitLabel": "Request my audit",
+    "successMessage": "Request received. A strategist will be in touch by email.",
+    "redirect": "/growth-audit/thank-you/",
+    "steps": [
+      {
+        "title": "About you and your store",
+        "submitLabel": "Continue"
+      },
+      {
+        "title": "About your business (optional)",
+        "submitLabel": "Request my audit"
+      }
+    ],
+    "fields": [
+      {
+        "name": "name",
+        "type": "text",
+        "label": "Full name",
+        "required": true,
+        "visible": true,
+        "width": "full",
+        "step": 1,
+        "max": 120,
+        "autocomplete": "name",
+        "requiredMessage": "Please enter your name."
+      },
+      {
+        "name": "email",
+        "type": "email",
+        "label": "Work email",
+        "required": true,
+        "visible": true,
+        "width": "full",
+        "step": 1,
+        "max": 200,
+        "autocomplete": "email",
+        "locked": true,
+        "requiredMessage": "Please enter your work email."
+      },
+      {
+        "name": "store",
+        "type": "text",
+        "label": "Store URL or brand name",
+        "required": true,
+        "visible": true,
+        "width": "full",
+        "step": 1,
+        "placeholder": "amazon.com/stores/yourbrand",
+        "max": 300,
+        "requiredMessage": "Please enter your store URL or brand name."
+      },
+      {
+        "name": "marketplace",
+        "type": "select",
+        "label": "Main marketplace",
+        "required": true,
+        "visible": true,
+        "width": "full",
+        "step": 1,
+        "options": [
+          "Amazon",
+          "Walmart",
+          "Shopify",
+          "TikTok Shop",
+          "eBay",
+          "Etsy",
+          "WooCommerce",
+          "Not selling yet"
+        ],
+        "requiredMessage": "Please choose your main marketplace."
+      },
+      {
+        "name": "revenue",
+        "type": "select",
+        "label": "Monthly revenue",
+        "required": false,
+        "visible": true,
+        "width": "half",
+        "step": 2,
+        "options": [
+          "Pre-launch",
+          "Under $10k / month",
+          "$10k – $50k / month",
+          "$50k – $250k / month",
+          "$250k – $1M / month",
+          "Over $1M / month",
+          "Prefer not to say"
+        ]
+      },
+      {
+        "name": "adSpend",
+        "type": "select",
+        "label": "Monthly ad spend",
+        "required": false,
+        "visible": true,
+        "width": "half",
+        "step": 2,
+        "options": [
+          "No ads yet",
+          "Under $2k / month",
+          "$2k – $10k / month",
+          "$10k – $50k / month",
+          "Over $50k / month",
+          "Not sure"
+        ]
+      },
+      {
+        "name": "challenge",
+        "type": "select",
+        "label": "Biggest challenge",
+        "required": false,
+        "visible": true,
+        "width": "full",
+        "step": 2,
+        "options": [
+          "Advertising costs are too high",
+          "Sales have plateaued",
+          "Launching a new product or brand",
+          "Expanding to Walmart or new marketplaces",
+          "Listings, content or creative",
+          "Account health or suspensions",
+          "Sourcing or supply chain",
+          "Need an outsourced team",
+          "Something else"
+        ]
+      },
+      {
+        "name": "message",
+        "type": "textarea",
+        "label": "Anything else?",
+        "required": false,
+        "visible": true,
+        "width": "full",
+        "step": 2,
+        "max": 3000
+      },
+      {
+        "name": "source",
+        "type": "select",
+        "label": "How did you hear about us?",
+        "required": false,
+        "visible": true,
+        "width": "full",
+        "step": 2,
+        "options": [
+          "Google search",
+          "LinkedIn",
+          "Referral",
+          "AI assistant (ChatGPT, etc.)",
+          "Event or podcast",
+          "Other"
+        ]
+      },
+      {
+        "name": "consent",
+        "type": "checkbox",
+        "label": "Consent",
+        "required": true,
+        "visible": true,
+        "width": "full",
+        "step": 2,
+        "locked": true,
+        "help": "I agree that Hive Ecommerce may contact me about this request and process my data as described in the Privacy Policy.",
+        "requiredMessage": "Please confirm you agree so we can reply."
+      }
+    ],
+    "notifyChannels": [],
+    "notifyEmails": [],
+    "autoReply": {
+      "enabled": false,
+      "subject": "",
+      "body": ""
+    }
+  }
+}

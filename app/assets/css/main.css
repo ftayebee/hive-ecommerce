@@ -13,6 +13,8 @@
 @font-face { font-family: "Satoshi"; src: url("/fonts/satoshi-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Satoshi"; src: url("/fonts/satoshi-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Satoshi"; src: url("/fonts/satoshi-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+/* Inter (variable, SIL OFL 1.1) for the home page and the site chrome */
+@font-face { font-family: "Inter Variable"; src: url("/fonts/inter-var-latin.woff2") format("woff2-variations"); font-weight: 100 900; font-style: normal; font-display: swap; }
 
 @theme {
   --color-bone: #ECEBE3;
@@ -30,6 +32,13 @@
   --color-rule: #CFCEC4;
   --color-rule-d: #2B332D;
   --color-danger: #A3321F;
+  /* home ("hx") palette */
+  --color-navy: #13253A;
+  --color-cream: #F7F8F2;
+  --color-slate: #5B6560;
+  --color-line: #E3E6DD;
+  --color-panel: #0B1310;
+  --color-leaf: #23964A;
 
   --font-sans: "Satoshi", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Cabinet Grotesk", "Satoshi", ui-sans-serif, sans-serif;
@@ -146,3 +155,58 @@
 @media (max-width: 1023px) { .hero-poster { left: 59vw; top: 20vh; width: min(60vw, 60vh); } }
 html.has-stage .hero-poster { opacity: 0; }
 .chapter-ink ::selection { background: var(--color-chloro); color: var(--color-ink); }
+
+
+/* ═════════════════════════ Home: clean product look ("hx") ═════════════════════════
+   Cream base, navy Inter headlines with a green accent, white pill chrome,
+   rounded dark panels. Scoped to `.hx` so inner pages keep the editorial system. */
+html.home-hx, html.home-hx .stage-backdrop { background: var(--color-cream); }
+html.home-hx .site-index { display: none; }
+.hx {
+  --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans); color: #202522; font-size: 1rem; line-height: 1.6; font-feature-settings: "cv11", "ss01";
+}
+@utility hx-h1 { font-family: "Inter Variable", Inter, sans-serif; font-weight: 640; letter-spacing: -.048em; line-height: 1.02; font-size: clamp(2.55rem, 5.6vw, 5.4rem); color: var(--color-navy); text-wrap: balance; }
+@utility hx-h2 { font-family: "Inter Variable", Inter, sans-serif; font-weight: 640; letter-spacing: -.042em; line-height: 1.04; font-size: clamp(2.05rem, 4.1vw, 4rem); color: var(--color-navy); text-wrap: balance; }
+@utility hx-h3 { font-family: "Inter Variable", Inter, sans-serif; font-weight: 620; letter-spacing: -.025em; line-height: 1.15; font-size: clamp(1.2rem, 1.6vw, 1.55rem); }
+@utility hx-lede { font-size: clamp(1.05rem, 1.25vw, 1.22rem); line-height: 1.6; color: var(--color-slate); }
+@utility hx-eyebrow { display: inline-flex; align-items: center; gap: .6rem; font-size: .72rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--color-slate); }
+@utility hx-accent { background: linear-gradient(92deg, #1F8F45 0%, #3FB35F 55%, #6CC95A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .06em; }
+@utility hx-card { background: #fff; border-radius: 1.5rem; box-shadow: 0 0 0 1px rgb(19 37 58 / .07), 0 1px 2px rgb(19 37 58 / .04), 0 18px 40px -24px rgb(19 37 58 / .22); }
+@utility hx-glass { background: rgb(255 255 255 / .78); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); border-radius: 1rem; box-shadow: 0 0 0 1px rgb(19 37 58 / .08), 0 14px 34px -18px rgb(19 37 58 / .3); }
+@utility hx-chip { display: inline-flex; align-items: center; gap: .5rem; border-radius: 999px; padding: .45rem .9rem; font-size: .85rem; font-weight: 500; background: #fff; box-shadow: 0 0 0 1px rgb(19 37 58 / .09); }
+@utility hx-sy { padding-block: clamp(5rem, 10vw, 9rem); }
+.hx-eyebrow-dot::before { content: ""; width: .45rem; height: .45rem; border-radius: 99px; background: var(--color-chloro); box-shadow: 0 0 0 4px rgb(97 206 112 / .2); }
+
+/* Rounded dark panel. Its fill sits behind the WebGL canvas (like .chapter-ink),
+   so the hive glows inside the panel; contrast never depends on JS. */
+.hx-panel { position: relative; color: #E9EEE9; margin-inline: clamp(8px, 1.2vw, 18px); border-radius: clamp(24px, 3vw, 40px); isolation: auto; }
+.hx-panel::before { content: ""; position: absolute; inset: 0; z-index: -15; border-radius: inherit; background: radial-gradient(120% 70% at 50% 0%, #12211A 0%, var(--color-panel) 60%); pointer-events: none; }
+.hx-panel::after { content: ""; position: absolute; left: 50%; top: 0; width: min(46rem, 70%); height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, rgb(97 206 112 / .75), transparent); pointer-events: none; }
+.hx-panel .hx-h1, .hx-panel .hx-h2 { color: #F4F7F2; }
+.hx-panel .hx-lede, .hx-panel .text-mute { color: #A3ADA6; }
+.hx-panel .hx-eyebrow { color: #A3ADA6; }
+.hx-panel .hx-chip { background: rgb(255 255 255 / .06); color: #E9EEE9; box-shadow: 0 0 0 1px rgb(255 255 255 / .1); }
+.hx-panel ::selection { background: var(--color-chloro); color: var(--color-ink); }
+
+/* Scroll-scrubbed words (dim → bright) */
+.hx-scrub .sw { opacity: .2; transition: opacity .35s linear; }
+.hx-scrub .sw[data-on] { opacity: 1; }
+html:not(.js-motion) .hx-scrub .sw { opacity: 1; }
+
+@keyframes hx-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -10px, 0); } }
+@keyframes hx-ping { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes hx-shine { to { background-position: 200% 0; } }
+.hx-float { animation: hx-float 6s ease-in-out infinite; animation-delay: var(--fd, 0s); }
+@media (prefers-reduced-motion: reduce) { .hx-float { animation: none; } }
+
+/* Home footer: a rounded ink panel in the same voice as the page */
+html.home-hx footer.chapter-ink {
+  --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans); margin: 10px clamp(8px, 1.2vw, 18px) clamp(8px, 1.2vw, 18px); border-radius: clamp(24px, 3vw, 40px);
+}
+html.home-hx footer.chapter-ink::before { border-radius: inherit; background: radial-gradient(120% 70% at 50% 0%, #12211A 0%, var(--color-panel) 60%); }
+html.home-hx footer .d-lg { text-transform: none; font-weight: 640; letter-spacing: -.045em; line-height: 1.02; }
+html.home-hx footer .d-lg .serif { font-family: inherit; font-style: normal; font-weight: inherit; letter-spacing: inherit; }

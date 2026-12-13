@@ -11,19 +11,25 @@ const lines = [
 </script>
 
 <template>
-  <section data-stage="manifesto" data-index="Why Hive" class="sy wrap relative" aria-labelledby="why-h">
-    <div class="grid gap-10 md:grid-cols-12">
-      <div class="md:col-span-4 md:col-start-9 md:row-start-1">
-        <p class="kicker mb-6" data-reveal>08 / Why Hive</p>
-        <UiRise id="why-h" text="Expertise you can *see.*" class="d-md" accent="text-deep" />
-        <p class="mt-6 text-mute" data-reveal>Transparency, technology and long-term partnership aren’t slogans here. They’re operating rules.</p>
+  <section data-stage="hxLight" data-index="Why Hive" class="hx-sy" aria-labelledby="why-h">
+    <div class="mx-auto max-w-[1240px] px-6 sm:px-10">
+      <div class="grid gap-6 md:grid-cols-12 md:items-end">
+        <div class="md:col-span-7">
+          <p class="hx-eyebrow hx-eyebrow-dot" data-reveal>Why Hive</p>
+          <HomeHxTitle id="why-h" text="We Think Beyond|*the Ad Console.*" class="hx-h2 mt-6" />
+        </div>
+        <div class="md:col-span-5" data-reveal>
+          <p class="hx-lede">Transparency, technology and long-term partnership aren’t slogans here. They’re operating rules.</p>
+          <HomeHxBtn to="/about/" variant="secondary" class="mt-6">How we operate</HomeHxBtn>
+        </div>
       </div>
-      <ol class="md:col-span-8 md:row-start-1" role="list">
-        <li v-for="(l, i) in lines" :key="l.no" class="why-line border-b border-rule py-5 first:border-t" data-reveal :style="{ '--d': `${i * 0.07}s` }">
-          <p class="relative inline-block text-[clamp(1rem,1.6vw,1.25rem)] text-mute">
-            {{ l.no }}<span class="strike absolute left-0 top-1/2 h-[1.5px] w-full origin-left bg-deep" />
+      <ol class="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="list">
+        <li v-for="(l, i) in lines" :key="l.no" class="why-line hx-card p-6" data-reveal :style="{ '--d': `${(i % 3) * 0.07}s` }">
+          <span class="text-[.78rem] font-semibold tabular-nums text-leaf">0{{ i + 1 }}</span>
+          <p class="relative mt-4 inline-block text-[.95rem] text-slate">
+            {{ l.no }}<span class="strike absolute left-0 top-1/2 h-[1.5px] w-full origin-left bg-[#E0745A]" />
           </p>
-          <p class="d-sm mt-1 text-[clamp(1.5rem,3vw,2.6rem)]!">{{ l.yes }}</p>
+          <p class="hx-h3 mt-1.5 text-navy">{{ l.yes }}</p>
         </li>
       </ol>
     </div>
@@ -31,6 +37,6 @@ const lines = [
 </template>
 
 <style scoped>
-.strike { transform: scaleX(0); transition: transform .9s var(--ease-organic) .35s; }
+.strike { transform: scaleX(0); transition: transform .9s var(--ease-organic) .45s; }
 .why-line[data-in] .strike, html:not(.js-motion) .strike { transform: scaleX(1); }
 </style>

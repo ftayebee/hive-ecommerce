@@ -16,7 +16,7 @@ const socials = computed(() => ([['linkedin', site.social.linkedin, 'LinkedIn'],
       <p class="d-lg max-w-[14ch]">Sell everywhere. <span class="serif text-chloro">Grow as one.</span></p>
       <div class="mt-20 grid gap-12 border-t border-rule-d pt-10 md:grid-cols-12">
         <div class="md:col-span-4">
-          <SiteLogo />
+          <SiteLogo on-dark />
           <p class="mt-5 max-w-[34ch] text-mute-d">{{ site.description }}</p>
         </div>
         <nav class="grid grid-cols-2 gap-10 md:col-span-8 md:grid-cols-3" aria-label="Footer">
