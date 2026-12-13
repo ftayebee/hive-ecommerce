@@ -210,3 +210,35 @@ html.home-hx footer.chapter-ink {
 html.home-hx footer.chapter-ink::before { border-radius: inherit; background: radial-gradient(120% 70% at 50% 0%, #12211A 0%, var(--color-panel) 60%); }
 html.home-hx footer .d-lg { text-transform: none; font-weight: 640; letter-spacing: -.045em; line-height: 1.02; }
 html.home-hx footer .d-lg .serif { font-family: inherit; font-style: normal; font-weight: inherit; letter-spacing: inherit; }
+
+/* ═════════════════════════ Site-wide hx (owner decision) ═════════════════════════
+   Every page uses the home look. Inner pages are still written with the editorial
+   utilities (d-*, serif, kicker, essay, chapter-ink); inside `.hx` they render in the
+   home voice: Inter navy headlines, green gradient accents, rounded dark panels. */
+html.home-hx { --color-bone: var(--color-cream); --color-rule: var(--color-line); --color-mute: var(--color-slate); --color-deep: var(--color-leaf); }
+.hx :is(.d-mega, .d-xl, .d-lg, .d-md), .hx .prose-hive h2 {
+  font-family: "Inter Variable", Inter, sans-serif; font-weight: 640; text-transform: none; letter-spacing: -.045em; line-height: 1.04; color: var(--color-navy); text-wrap: balance;
+}
+.hx :is(.d-mega, .d-xl) { font-size: clamp(2.55rem, 5.6vw, 5.4rem); }
+.hx .d-lg { font-size: clamp(2.05rem, 4.1vw, 4rem); }
+.hx .d-md { font-size: clamp(1.75rem, 3vw, 2.9rem); }
+.hx :is(.d-sm), .hx .prose-hive h3 { font-family: "Inter Variable", Inter, sans-serif; font-weight: 620; letter-spacing: -.025em; line-height: 1.18; }
+.hx .prose-hive h2 { font-size: clamp(1.6rem, 2.6vw, 2.3rem); }
+/* Accent words: the home green gradient instead of the italic serif */
+.hx .serif {
+  font-family: inherit; font-style: normal; font-weight: inherit; letter-spacing: inherit;
+  background: linear-gradient(92deg, #1F8F45 0%, #3FB35F 55%, #6CC95A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .06em;
+}
+.hx .prose-hive blockquote { font-family: inherit; font-style: normal; font-weight: 560; letter-spacing: -.02em; color: var(--color-navy); border-left: 3px solid var(--color-chloro); padding-left: 1em; font-size: 1.3em; }
+.hx .essay { font-family: "Inter Variable", Inter, sans-serif; font-weight: 560; letter-spacing: -.035em; line-height: 1.14; color: var(--color-navy); font-size: clamp(1.6rem, 3.2vw, 3.2rem); }
+.hx .kicker { font-size: .72rem; font-weight: 600; letter-spacing: .16em; }
+.hx .lede { color: var(--color-slate); }
+/* Dark chapters become the home's rounded panels (rect + radius also feed the hive's ink mask) */
+.hx .chapter-ink { margin-inline: clamp(8px, 1.2vw, 18px); border-radius: clamp(24px, 3vw, 40px); }
+.hx .chapter-ink.wrap { width: auto; max-width: none; }
+.hx .chapter-ink::before { border-radius: inherit; background: radial-gradient(120% 70% at 50% 0%, #12211A 0%, var(--color-panel) 60%); }
+.hx .chapter-ink::after { content: ""; position: absolute; left: 50%; top: 0; width: min(46rem, 70%); height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, rgb(97 206 112 / .75), transparent); pointer-events: none; }
+.hx .chapter-ink :is(.d-mega, .d-xl, .d-lg, .d-md, .essay) { color: #F4F7F2; }
+.hx .chapter-ink .lede { color: #A3ADA6; }
+.hx .chapter-ink + .chapter-ink { margin-top: clamp(8px, 1.2vw, 18px); }
+.hx .ink { background: radial-gradient(120% 80% at 50% 0%, #12211A 0%, var(--color-panel) 65%); color: #E9EEE9; border-radius: 1.5rem; }

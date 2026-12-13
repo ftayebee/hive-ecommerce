@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
- * Inner-page opening chapter. The organism (in the page's form) sits to the
- * right; type runs large on the left. `ink` turns it into a night chapter.
+ * Inner-page opening chapter in the home ("hx") voice: centred eyebrow pill,
+ * navy headline with green accent words, lede and actions, with the hive floor
+ * glowing underneath (stage preset `hxPageHero`). `ink` turns it into a dark panel.
+ * `display` is kept for callers; both values now render the same headline style.
  */
 withDefaults(defineProps<{
   title: string; kicker?: string; intro?: string; crumbs?: { name: string; path: string }[]
@@ -12,20 +14,15 @@ withDefaults(defineProps<{
 <template>
   <section
     data-hero :data-stage="stage || (ink ? 'pageHeroInk' : 'pageHero')" :data-index="index"
-    class="relative flex min-h-[88svh] flex-col justify-end gx pb-[clamp(3rem,7vw,6rem)] pt-[calc(var(--bar)+8vh)]"
+    class="relative flex min-h-[82svh] flex-col items-center px-5 pb-[clamp(9rem,26vh,16rem)] pt-[calc(var(--bar)+clamp(3rem,9vh,6rem))] text-center sm:px-10"
     :class="ink && 'chapter-ink'"
   >
-    <UiCrumbs v-if="crumbs?.length" :items="crumbs" class="absolute left-(--gx) top-[calc(var(--bar)+1.5rem)]" />
-    <p v-if="kicker" data-reveal style="--d:.2s" class="kicker mb-6" :class="ink ? 'text-chloro' : 'text-deep'">{{ kicker }}</p>
-    <UiRise
-      tag="h1" :text="title" :accent="ink ? 'text-chloro' : 'text-deep'"
-      class="relative z-10 max-w-[18ch] lg:max-w-[62%]"
-      :class="display === 'caps' ? 'd-xl text-[clamp(3rem,8vw,8.6rem)]!' : 'font-display text-[clamp(2.5rem,5.6vw,5.8rem)] font-extrabold leading-[.95] tracking-[-.035em]'"
-    />
-    <div class="relative z-10 mt-10 grid gap-8 md:grid-cols-12 md:items-end">
-      <p v-if="intro" data-reveal style="--d:.5s" class="lede max-w-[46ch] md:col-span-6" :class="ink ? 'text-mute-d' : 'text-mute'">{{ intro }}</p>
-      <div v-if="$slots.actions" data-reveal style="--d:.6s" class="flex flex-wrap gap-2 md:col-span-6 md:justify-end"><slot name="actions" /></div>
-    </div>
-    <slot />
+    <div v-if="!ink" class="pointer-events-none absolute inset-x-0 top-0 h-[70%] bg-[radial-gradient(55%_60%_at_50%_38%,var(--color-cream)_40%,rgb(247_248_242/.7)_64%,transparent_100%)]" aria-hidden="true" />
+    <UiCrumbs v-if="crumbs?.length" :items="crumbs" class="relative mb-7 text-slate" />
+    <p v-if="kicker" data-reveal style="--d:.1s" class="relative hx-eyebrow hx-eyebrow-dot rounded-full bg-white/70 px-4 py-2 shadow-[0_0_0_1px_rgb(19_37_58/.07)] backdrop-blur max-sm:text-[.62rem] max-sm:tracking-[.1em]">{{ kicker }}</p>
+    <UiRise tag="h1" :text="title" class="d-xl relative z-10 mt-7 max-w-[20ch]" />
+    <p v-if="intro" data-reveal style="--d:.45s" class="hx-lede relative z-10 mx-auto mt-6 max-w-[52ch]">{{ intro }}</p>
+    <div v-if="$slots.actions" data-reveal style="--d:.6s" class="relative z-10 mt-9 flex flex-wrap justify-center gap-3"><slot name="actions" /></div>
+    <div v-if="$slots.default" class="relative z-10 w-full max-w-[1240px]"><slot /></div>
   </section>
 </template>

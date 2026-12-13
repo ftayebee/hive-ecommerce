@@ -8,7 +8,7 @@ import { FORMS } from '~/webgl/forms'
 export function useStageContext(ctx: { form?: keyof typeof FORMS | number; seed?: number; scene?: 'organism' | 'hive' } = {}) {
   const state = useState<{ form: number; seed: number; scene?: 'organism' | 'hive' }>('stage-ctx', () => ({ form: 0, seed: 0 }))
   const form = typeof ctx.form === 'string' ? FORMS[ctx.form] ?? 0 : ctx.form ?? 0
-  state.value = { form, seed: ctx.seed ?? 0, scene: ctx.scene ?? 'organism' }
+  state.value = { form, seed: ctx.seed ?? 0, scene: ctx.scene ?? 'hive' }
   return state
 }
 

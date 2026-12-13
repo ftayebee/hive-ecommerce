@@ -41,7 +41,7 @@ useSchemaOrg([{
         <UiBtn to="/growth-audit/">{{ service.cta }}</UiBtn>
         <UiBtn href="#inquire" variant="line" :arrow="false">Ask a question</UiBtn>
       </template>
-      <ul class="relative z-10 mt-12 flex flex-wrap gap-x-6 gap-y-2 border-t border-rule pt-5 text-sm text-mute" data-reveal style="--d:.7s">
+      <ul class="relative z-10 mt-12 flex flex-wrap justify-center gap-x-6 gap-y-2 border-t border-rule pt-5 text-sm text-mute" data-reveal style="--d:.7s">
         <li class="kicker">Platforms</li>
         <li v-for="p in service.platforms" :key="p">{{ p }}</li>
       </ul>

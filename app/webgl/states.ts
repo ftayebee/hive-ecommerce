@@ -51,6 +51,7 @@ const PRESETS: Record<string, (c: StageContext) => Preset> = {
   hxLight: () => ({ ...OFF, p: { a: 0 }, h: { a: 0, y: -1.6, s: 1.1, tilt: 1.2 } }),
   hxGlobe: () => ({ ...OFF, p: { a: 0 }, g: { a: 1, x: 0.44, y: -0.02, s: 1.02, rotY: 1.25, rotX: 0.5 }, m: { g: { x: 0, y: 0.5, s: 0.95 } } }),
   hxPanel: () => ({ ...OFF, p: { a: 0 }, h: { a: 0.85, y: -1.25, s: 1.25, tilt: 1.2, spin: -0.3, amp: 0.7 }, ink: 1 }),
+  hxPageHero: () => ({ ...OFF, p: { a: 0.3, spread: 2.2 }, h: { a: 0.9, y: -1.12, s: 1.08, tilt: 1.08, amp: 0.85 }, m: { h: { y: -0.9, s: 0.95, tilt: 1.1 } } }),
   hxCta: () => ({ ...OFF, p: { a: 0 }, h: { a: 1, y: -0.98, s: 1.15, tilt: 1.08, spin: 0.6, amp: 1.25 }, ink: 1, m: { h: { y: -0.8, s: 0.95 } } }),
   // Inner pages
   pageHero: (c) => ({ o: { x: 0.76, y: 0.1, s: 0.74, form: c.form, seed: c.seed, amp: 0.3 }, m: { o: { x: 0.58, y: 0.74, s: 0.44 } } }),
@@ -64,6 +65,18 @@ const PRESETS: Record<string, (c: StageContext) => Preset> = {
   hidden: () => ({ o: { a: 0, s: 0.2, y: 1.2 }, p: { a: 0 } }),
 }
 
+/**
+ * Inner pages share the home look: on the hive scene their editorial presets map to
+ * the home ones. Page heads get the hive floor, ink chapters glow like the home
+ * panels, light chapters stay calm cream.
+ */
+const HIVE_ALIAS: Record<string, string> = {
+  hero: 'hxHero', pageHero: 'hxPageHero', pageHeroInk: 'hxPanel',
+  essay: 'hxLight', process: 'hxLight', habitat: 'hxLight', work: 'hxLight', proof: 'hxLight', manifesto: 'hxLight',
+  problem: 'hxLight', deliver: 'hxLight', steps: 'hxLight', quiet: 'hxLight', stage: 'hxLight', hidden: 'hxLight',
+  services: 'hxPanel', solution: 'hxPanel', quietInk: 'hxPanel', cta: 'hxCta',
+}
+
 function merge(target: any, src: any) {
   for (const k in src) {
     if (k === 'm') continue
@@ -75,7 +88,8 @@ function merge(target: any, src: any) {
 export function resolveState(name: string, ctx: StageContext, mobile: boolean): StageState {
   const s: StageState = JSON.parse(JSON.stringify(BASE))
 
-  const p = (PRESETS[name] ?? PRESETS.quiet!)(ctx)
+  const key = ctx.scene === 'hive' ? HIVE_ALIAS[name] ?? name : name
+  const p = (PRESETS[key] ?? PRESETS[ctx.scene === 'hive' ? 'hxLight' : 'quiet']!)(ctx)
   merge(s, p)
   if (mobile && p.m) merge(s, p.m)
   return s
