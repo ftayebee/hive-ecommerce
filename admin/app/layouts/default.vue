@@ -50,7 +50,7 @@ async function rebuild() {
       :class="{ 'translate-x-0': menuOpen }"
     >
       <NuxtLink to="/" class="mb-7 flex items-center gap-2.5 px-2 text-[#F4F7F2]">
-        <img src="/favicon.svg" alt="" width="26" height="26" class="size-6.5">
+        <img src="/hive-mark.png" alt="" width="26" height="26" class="size-6.5">
         <span class="font-semibold tracking-tight">Hive <span class="text-mist font-medium">Admin</span></span>
       </NuxtLink>
       <nav aria-label="Main" class="flex flex-1 flex-col gap-0.5">

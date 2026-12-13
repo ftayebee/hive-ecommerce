@@ -31,7 +31,8 @@ export default defineNuxtConfig({
         { name: 'theme-color', content: '#0B1310' },
       ],
       link: [
-        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', type: 'image/png', sizes: '48x48', href: '/favicon.png' },
+        { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/icon-192.png' },
         { rel: 'preload', href: '/fonts/inter-var-latin.woff2', as: 'font', type: 'font/woff2', crossorigin: '' },
       ],
     },
